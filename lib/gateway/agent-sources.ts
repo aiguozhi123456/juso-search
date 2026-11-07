@@ -1,5 +1,5 @@
 // agent bridge 集群（自 lib/gateway.ts 整体移出，行为零变化）：
-// 5 个脱敏清单 handler + handleSearchInstance/handleSearchSiteInstance/handleSearchAggregate——脱敏边界落为文件边界，本文件无任何 key 读取路径（R8）。
+// 5 个脱敏清单 handler + handleSearchInstance/handleSearchSiteInstance/handleSearchAggregate——脱敏边界落为文件边界，本文件无任何 key 读取路径（R8：eligibility 的 rerank 维度经 aggregate.ts 的 isRerankConfiguredForEligibility 以布尔进入，eslint 红线封死 '@/lib/storage' 与 '../storage' 双形式的 key 面导入）。
 import type { AggregateSearchReply, SearchReply } from '../messaging';
 import type { AgentInstance, AgentListAggregatesReply, AgentListEnginesReply, AgentListProvidersReply, AgentListSitesReply, AgentSearchAggregateRequest, AgentSearchInstanceRequest, AgentSearchSiteRequest, AgentSiteSearchReply } from '../agent-bridge';
 import { buildSiteInstanceUrl } from '../site-instances';
@@ -12,13 +12,12 @@ import {
   getConfiguredProviderIds,
   getEngineSearchEnabled,
   getProviderInstances,
-  getRerankConfig,
   getSiteInstanceDefinitions,
 } from '../storage';
 import { t, MSG } from '../i18n';
 import { errorMessage, getSchemaReady } from './shared';
 import { resolveInstance, runProviderSearch, toSearchError } from './search-core';
-import { handleAggregateSearch } from './aggregate';
+import { handleAggregateSearch, isRerankConfiguredForEligibility } from './aggregate';
 
 /** Agent bridge 的脱敏 provider 清单：只公开能力、是否已配置与是否有实例，绝不返回 key。 */
 export async function handleListAgentProviders(): Promise<AgentListProvidersReply> {
@@ -95,16 +94,24 @@ export async function handleListAgentSites(): Promise<AgentListSitesReply> {
   };
 }
 
-/** Agent bridge 的聚合实例清单：members/topN 为非敏感定义数据；eligible 与 handleAggregateSearch 同源判定。 */
+/** Agent bridge 的聚合实例清单：members/topN 为非敏感定义数据；eligible 与 handleAggregateSearch 同源判定
+ *  （rerank 维度以脱敏布尔进入——isRerankConfiguredForEligibility，RerankConfig 对象不出聚合域，R8）。 */
 export async function handleListAgentAggregates(): Promise<AgentListAggregatesReply> {
   await getSchemaReady();
-  const [instances, configured, providerInstances, rerankConfig] = await Promise.all([
+  const [instances, configured, providerInstances, rerankConfigured] = await Promise.all([
     getAggregateInstances(),
     getConfiguredProviderIds(),
     getProviderInstances(),
-    getRerankConfig(),
+    isRerankConfiguredForEligibility(),
   ]);
-  const eligibilityContext = { configuredProviderIds: configured, providerInstances, rerankConfig };
+  const eligibilityContext = {
+    configuredProviderIds: configured,
+    providerInstances,
+    // R8 脱敏：本文件只持有「rerank 已配置」布尔。resolveAggregateEligibility 对该维度只做
+    // isRerankConfigured（endpoint 非空）判定，下面的合成最小形状仅为通过类型面，零数据含义
+    // （绝不携带真实 endpoint/apiKey）。
+    rerankConfig: rerankConfigured ? { endpoint: 'configured' } : null,
+  };
   return {
     aggregates: instances.map((instance) => ({
       id: instance.id,

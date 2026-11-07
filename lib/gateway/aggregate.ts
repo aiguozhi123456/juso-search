@@ -1,5 +1,5 @@
 // 聚合域（自 lib/gateway.ts 整体移出，行为零变化）：
-// 聚合搜索扇出机器（engine 成员信号量限流、KTD15 门控豁免决策）、rerank 配置与测试、聚合实例 CRUD——8 个公共导出（6 handler + 2 tunables），其余模块私有（KTD3：barrel 用 export *）。
+// 聚合搜索扇出机器（engine 成员信号量限流、KTD15 门控豁免决策）、rerank 配置与测试、聚合实例 CRUD——9 个公共导出（6 handler + 2 tunables + 1 脱敏 eligibility 布尔 helper），其余模块私有（KTD3：barrel 用 export *）。
 import type { NormalizedSearchResponse, ProviderId } from '../providers/types';
 import { ProviderError } from '../providers/types';
 import type { AggregateSearchReply, AggregateSearchRequest, SetRerankConfigReply, TestKeyReply } from '../messaging';
@@ -309,6 +309,13 @@ export async function handleTestRerank(): Promise<TestKeyReply> {
     const reply = toSearchError(e);
     return { ok: false, error: { kind: 'providerError', message: reply.error.message } };
   }
+}
+
+/** agent 清单侧的脱敏 rerank 布尔（R8）：handleListAgentAggregates 的 eligibility 输入只吃
+ *  「rerank 已配置」这一位——RerankConfig（含明文 apiKey）不出本文件，agent-sources.ts 据此
+ *  保持零 key 读取路径。判定与 handleAggregateSearch 同源（isRerankConfigured，endpoint 非空）。 */
+export async function isRerankConfiguredForEligibility(): Promise<boolean> {
+  return isRerankConfigured(await getRerankConfig());
 }
 
 // === 聚合实例 CRUD（KTD18 实体、KTD9 精确失效）===

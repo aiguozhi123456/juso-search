@@ -57,37 +57,38 @@ const STORAGE_PAGE_REDLINE_PATTERNS = [
 // 的动态 import 节点形态，CallExpression[callee.type='Import'] 是 espree（js 文件）
 // 的形态，两个都挂。模板字符串拼路径的动态导入无法静态匹配，是已知残余绕过口，
 // 依赖评审兜底。
-const STORAGE_DYNAMIC_SUBMODULE_SELECTORS = [
-  {
-    selector: "ImportExpression > Literal[value=/(^|\\/)lib\\/storage\\//]",
-    message: '动态 import lib/storage/ 子模块同样被禁止：所有消费者必须经 @/lib/storage barrel 导入，保证 mutation 队列单一实例。',
-  },
-  {
-    selector: "CallExpression[callee.type='Import'] > Literal[value=/(^|\\/)lib\\/storage\\//]",
-    message: '动态 import lib/storage/ 子模块同样被禁止：所有消费者必须经 @/lib/storage barrel 导入，保证 mutation 队列单一实例。',
-  },
-  {
-    selector: "CallExpression[callee.name='require'] > Literal[value=/(^|\\/)lib\\/storage\\//]",
-    message: 'require lib/storage/ 子模块同样被禁止：所有消费者必须经 @/lib/storage barrel 导入，保证 mutation 队列单一实例。',
-  },
-];
+// 三形态逐字同构、只有 value regex 与文案不同——抽成工厂，各使用点一次调用，消灭
+// 手抄三份的漂移面（require 形态的动词语义不同，文案差异由第三参保留）。
+function dynamicImportSelectors(valuePattern, dynamicImportMessage, requireMessage) {
+  return [
+    {
+      selector: `ImportExpression > Literal[value=${valuePattern}]`,
+      message: dynamicImportMessage,
+    },
+    {
+      selector: `CallExpression[callee.type='Import'] > Literal[value=${valuePattern}]`,
+      message: dynamicImportMessage,
+    },
+    {
+      selector: `CallExpression[callee.name='require'] > Literal[value=${valuePattern}]`,
+      message: requireMessage,
+    },
+  ];
+}
+
+const STORAGE_DYNAMIC_SUBMODULE_SELECTORS = dynamicImportSelectors(
+  '/(^|\\/)lib\\/storage\\//',
+  '动态 import lib/storage/ 子模块同样被禁止：所有消费者必须经 @/lib/storage barrel 导入，保证 mutation 队列单一实例。',
+  'require lib/storage/ 子模块同样被禁止：所有消费者必须经 @/lib/storage barrel 导入，保证 mutation 队列单一实例。',
+);
 
 // 页面信任域与 agent-sources R8 块追加：动态 import()/require() barrel 本身也禁止
 // （含相对路径变体），静态 import 禁不掉的红线符号不能换个形态从后门进。
-const STORAGE_PAGE_BARREL_DYNAMIC_SELECTORS = [
-  {
-    selector: "ImportExpression > Literal[value=/(^|\\/)lib\\/storage$/]",
-    message: '禁止动态 import lib/storage barrel（明文 key 面）：页面代码需要配置状态时经 messaging 向 worker 获取脱敏快照（getProviderConfigSnapshot / getConfiguredProviderIds）；agent bridge 域文件不读任何 key 读取路径（R8）。',
-  },
-  {
-    selector: "CallExpression[callee.type='Import'] > Literal[value=/(^|\\/)lib\\/storage$/]",
-    message: '禁止动态 import lib/storage barrel（明文 key 面）：页面代码需要配置状态时经 messaging 向 worker 获取脱敏快照（getProviderConfigSnapshot / getConfiguredProviderIds）；agent bridge 域文件不读任何 key 读取路径（R8）。',
-  },
-  {
-    selector: "CallExpression[callee.name='require'] > Literal[value=/(^|\\/)lib\\/storage$/]",
-    message: '禁止 require lib/storage barrel（明文 key 面）：页面代码需要配置状态时经 messaging 向 worker 获取脱敏快照（getProviderConfigSnapshot / getConfiguredProviderIds）；agent bridge 域文件不读任何 key 读取路径（R8）。',
-  },
-];
+const STORAGE_PAGE_BARREL_DYNAMIC_SELECTORS = dynamicImportSelectors(
+  '/(^|\\/)lib\\/storage$/',
+  '禁止动态 import lib/storage barrel（明文 key 面）：页面代码需要配置状态时经 messaging 向 worker 获取脱敏快照（getProviderConfigSnapshot / getConfiguredProviderIds）；agent bridge 域文件不读任何 key 读取路径（R8）。',
+  '禁止 require lib/storage barrel（明文 key 面）：页面代码需要配置状态时经 messaging 向 worker 获取脱敏快照（getProviderConfigSnapshot / getConfiguredProviderIds）；agent bridge 域文件不读任何 key 读取路径（R8）。',
+);
 
 // lib/gateway 深层导入禁令（全仓消费者，R7 复制 storage 先例）：所有消费者必须经
 // @/lib/gateway barrel 导入，保证 gateway 消息处理入口的稳定公共 API 面（R6 以
@@ -113,30 +114,24 @@ const GATEWAY_BARREL_ONLY_PATTERNS = [
 
 // no-restricted-imports 只查静态 import/export：gateway 深层导入的动态 import()/
 // require() 字符串字面量兜底（形态与 storage 同款，残余绕过口注释见上）。
-const GATEWAY_DYNAMIC_SUBMODULE_SELECTORS = [
-  {
-    selector: "ImportExpression > Literal[value=/(^|\\/)lib\\/gateway\\//]",
-    message: '动态 import lib/gateway/ 子模块同样被禁止：所有消费者必须经 @/lib/gateway barrel 导入，保证 gateway 消息处理入口的稳定公共 API 面。',
-  },
-  {
-    selector: "CallExpression[callee.type='Import'] > Literal[value=/(^|\\/)lib\\/gateway\\//]",
-    message: '动态 import lib/gateway/ 子模块同样被禁止：所有消费者必须经 @/lib/gateway barrel 导入，保证 gateway 消息处理入口的稳定公共 API 面。',
-  },
-  {
-    selector: "CallExpression[callee.name='require'] > Literal[value=/(^|\\/)lib\\/gateway\\//]",
-    message: 'require lib/gateway/ 子模块同样被禁止：所有消费者必须经 @/lib/gateway barrel 导入，保证 gateway 消息处理入口的稳定公共 API 面。',
-  },
-];
+const GATEWAY_DYNAMIC_SUBMODULE_SELECTORS = dynamicImportSelectors(
+  '/(^|\\/)lib\\/gateway\\//',
+  '动态 import lib/gateway/ 子模块同样被禁止：所有消费者必须经 @/lib/gateway barrel 导入，保证 gateway 消息处理入口的稳定公共 API 面。',
+  'require lib/gateway/ 子模块同样被禁止：所有消费者必须经 @/lib/gateway barrel 导入，保证 gateway 消息处理入口的稳定公共 API 面。',
+);
 
 // R8 脱敏边界持久守卫：agent bridge 域文件不 import 任何 key 读取路径——边界由模块
 // 结构承载（U3 起落为文件边界），不依赖注释约定。importNames 与页面红线块同源展开
 // （KEY_FACE_SYMBOLS，即「key 读取路径」的符号口径，U3 的一次性 grep 保留为迁移时
-// 核对）。regex 与 storage 红线同款，残留亦同款：lib/gateway/ 内以 '../storage'
-// 裸相对形式（无 lib/ 段）导入 barrel 不被 regex 覆盖，走别名 '@/lib/storage' 的
-// key 面导入才命中（仓库惯例跨目录一律走 @/ 别名）。
+// 核对）。regex 覆盖别名与裸相对 barrel 双形式：'@/lib/storage' 与 '../storage'
+// （后者正是 gateway 域文件导入兄弟 lib 模块的惯例形态——历史上 agent-sources.ts 恰以
+// '../storage' 导入 getRerankConfig 供 agent 清单 eligibility，旧 regex 只认含 lib/ 段
+// 的说明符而静默放行；脱敏重构后该文件零 key 面导入，双形式一并封死回归口）。已知
+// 残余：'../../lib/storage' 一类深层混写变体不匹配——单文件 scope 下无现实形态，走
+// 评审兜底。
 const GATEWAY_AGENT_SOURCES_REDLINE_PATTERNS = [
   {
-    regex: '^(@\\/|\\.\\.?\\/)*lib\\/storage$',
+    regex: '^(?:@\\/lib\\/storage|\\.\\.\\/storage)$',
     importNames: [...KEY_FACE_SYMBOLS],
     message: 'agent bridge 域文件禁止导入 lib/storage 的明文 key 面符号（R8 脱敏边界）：lib/gateway/agent-sources.ts 不读任何 key 读取路径，脱敏边界由模块结构承载、不依赖注释约定。',
   },

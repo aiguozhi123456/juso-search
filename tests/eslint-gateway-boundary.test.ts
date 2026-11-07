@@ -7,8 +7,9 @@
 //     内部相对导入（'./search-core'）放行；
 //   - barrel 导入放行；
 //   - lib/gateway/agent-sources.ts 导入 lib/storage 明文 key 面符号报错（R8 持久
-//     守卫的回归钉），且该守卫块重铺 storage + gateway barrel-only 模式与动态导入
-//     选择器（含页面块专属的 storage barrel 动态禁令），不丢失全仓既有禁令；
+//     守卫的回归钉，'@/lib/storage' 别名与 '../storage' 裸相对双形式），且该守卫块
+//     重铺 storage + gateway barrel-only 模式与动态导入选择器（含页面块专属的
+//     storage barrel 动态禁令），不丢失全仓既有禁令；
 //   - 真实源码树（lib/ entrypoints/ components/）不存在压制边界规则的
 //     eslint-disable 指令——守卫永远在线，不可被行内注释关掉。
 
@@ -112,6 +113,19 @@ describe('gateway 域边界（深层导入禁令 + agent-sources R8 红线 lint 
     // （不换符号、只换形态绕过静态红线）在 agent-sources 同样被拒。
     const dynamicBarrel = await lintBoundaryRules('lib/gateway/agent-sources.ts', "const m = await import('@/lib/storage'); m.getRerankConfig();");
     expect(dynamicBarrel.some((m) => m.startsWith('no-restricted-syntax:') && m.includes('明文 key 面'))).toBe(true);
+  });
+
+  it('agent-sources 裸相对 barrel 形式导入 key 面符号同样报错（相对形式回归钉）', async () => {
+    // R8 regex 拓宽前的逃逸口：'../storage'（gateway 域文件导入兄弟 lib 模块的惯例形态）
+    // 不含 lib/ 段，旧 regex '^(@\\/|\\.\\.?\\/)*lib\\/storage$' 匹配不到——历史上
+    // agent-sources.ts 恰以此形态导入 getRerankConfig 供 agent 清单 eligibility 而守卫静默。
+    // 脱敏重构（eligibility 的 rerank 维度以布尔经 aggregate.ts 的
+    // isRerankConfiguredForEligibility 进入）后，相对形式一并钉死。
+    const relative = await lintBoundaryRules('lib/gateway/agent-sources.ts', "import { getKey } from '../storage';");
+    expect(relative.some((m) => m.startsWith('no-restricted-imports:') && m.includes('R8'))).toBe(true);
+    // 脱敏 helper 经域内相对导入 './aggregate'（无 storage/gateway 深层段），必须保持放行。
+    const inDomain = await lintBoundaryRules('lib/gateway/agent-sources.ts', "import { isRerankConfiguredForEligibility } from './aggregate';");
+    expect(inDomain).toEqual([]);
   });
 
   it('真实源码树不存在压制边界规则的 eslint-disable 指令（守卫不可被行内注释关掉）', () => {
