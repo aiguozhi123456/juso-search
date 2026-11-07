@@ -78,6 +78,64 @@ const STORAGE_PAGE_BARREL_DYNAMIC_SELECTORS = [
   },
 ];
 
+// lib/gateway 深层导入禁令（全仓消费者，R7 复制 storage 先例）：所有消费者必须经
+// @/lib/gateway barrel 导入，保证 gateway 消息处理入口的稳定公共 API 面（R6 以
+// tests/gateway-surface.test.ts 快照锁定）。页面信任域块与 agent-sources R8 块复用
+// 同一常量——flat config 中后匹配块的规则选项整体胜出，两者必须把深层导入模式一并
+// 带上，否则覆盖后相应文件将失去该禁令。
+const GATEWAY_BARREL_ONLY_PATTERNS = [
+  {
+    // **/lib/gateway/* 同时覆盖别名形式（@/lib/gateway/x）与相对形式
+    // （../lib/gateway/x、./gateway/x）；barrel 本身（@/lib/gateway）不带尾部路径，
+    // 不受影响。豁免 barrel 靠的是 index.ts 几何而非模式尾缀（KTD5/R1）：文件形
+    // barrel 的 re-export 说明符（'./gateway/<name>'）会命中 './gateway/*' 自撞
+    // 守卫，而 index.ts 的内部说明符（'./search-core'、'./shared' 等）不带
+    // gateway/ 前缀，天然不命中。
+    group: ['@/lib/gateway/*', '**/lib/gateway/*', '../gateway/*', './gateway/*'],
+    message: '深层导入 lib/gateway/ 子模块被禁止：所有消费者必须经 @/lib/gateway barrel 导入，保证 gateway 消息处理入口的稳定公共 API 面。',
+  },
+];
+
+// no-restricted-imports 只查静态 import/export：gateway 深层导入的动态 import()/
+// require() 字符串字面量兜底（形态与 storage 同款，残余绕过口注释见上）。
+const GATEWAY_DYNAMIC_SUBMODULE_SELECTORS = [
+  {
+    selector: "ImportExpression > Literal[value=/(^|\\/)lib\\/gateway\\//]",
+    message: '动态 import lib/gateway/ 子模块同样被禁止：所有消费者必须经 @/lib/gateway barrel 导入，保证 gateway 消息处理入口的稳定公共 API 面。',
+  },
+  {
+    selector: "CallExpression[callee.type='Import'] > Literal[value=/(^|\\/)lib\\/gateway\\//]",
+    message: '动态 import lib/gateway/ 子模块同样被禁止：所有消费者必须经 @/lib/gateway barrel 导入，保证 gateway 消息处理入口的稳定公共 API 面。',
+  },
+  {
+    selector: "CallExpression[callee.name='require'] > Literal[value=/(^|\\/)lib\\/gateway\\//]",
+    message: 'require lib/gateway/ 子模块同样被禁止：所有消费者必须经 @/lib/gateway barrel 导入，保证 gateway 消息处理入口的稳定公共 API 面。',
+  },
+];
+
+// R8 脱敏边界持久守卫：agent bridge 域文件不 import 任何 key 读取路径——边界由模块
+// 结构承载（U3 起落为文件边界），不依赖注释约定。importNames 与 STORAGE_PAGE_REDLINE_
+// PATTERNS 的 key 符号清单逐字一致（该清单即「key 读取路径」的符号口径，U3 的一次性
+// grep 保留为迁移时核对）。regex 与 storage 红线同款，残留亦同款：lib/gateway/ 内以
+// '../storage' 裸相对形式（无 lib/ 段）导入 barrel 不被 regex 覆盖，走别名
+// '@/lib/storage' 的 key 面导入才命中（仓库惯例跨目录一律走 @/ 别名）。
+const GATEWAY_AGENT_SOURCES_REDLINE_PATTERNS = [
+  {
+    regex: '^(@\\/|\\.\\.?\\/)*lib\\/storage$',
+    importNames: [
+      'getKey',
+      'setKey',
+      'clearKey',
+      'KEYS_KEY',
+      'RERANK_CONFIG_KEY',
+      'getRerankConfig',
+      'setRerankConfig',
+      'buildAggregateProjection',
+    ],
+    message: 'agent bridge 域文件禁止导入 lib/storage 的明文 key 面符号（R8 脱敏边界）：lib/gateway/agent-sources.ts 不读任何 key 读取路径，脱敏边界由模块结构承载、不依赖注释约定。',
+  },
+];
+
 export default tseslint.config(
   {
     ignores: [
@@ -120,9 +178,9 @@ export default tseslint.config(
     files: ['**/*.{ts,tsx,js,mjs,cjs}'],
     rules: {
       'no-restricted-imports': ['error', {
-        patterns: STORAGE_BARREL_ONLY_PATTERNS,
+        patterns: [...STORAGE_BARREL_ONLY_PATTERNS, ...GATEWAY_BARREL_ONLY_PATTERNS],
       }],
-      'no-restricted-syntax': ['error', ...STORAGE_DYNAMIC_SUBMODULE_SELECTORS],
+      'no-restricted-syntax': ['error', ...STORAGE_DYNAMIC_SUBMODULE_SELECTORS, ...GATEWAY_DYNAMIC_SUBMODULE_SELECTORS],
     },
   },
   // 页面信任域边界（KTD：页面代码不碰 key）。必须排在上一块之后：同文件多块命中时
@@ -134,9 +192,27 @@ export default tseslint.config(
     ignores: ['entrypoints/background.ts'],
     rules: {
       'no-restricted-imports': ['error', {
-        patterns: [...STORAGE_BARREL_ONLY_PATTERNS, ...STORAGE_PAGE_REDLINE_PATTERNS],
+        patterns: [...STORAGE_BARREL_ONLY_PATTERNS, ...STORAGE_PAGE_REDLINE_PATTERNS, ...GATEWAY_BARREL_ONLY_PATTERNS],
       }],
-      'no-restricted-syntax': ['error', ...STORAGE_DYNAMIC_SUBMODULE_SELECTORS, ...STORAGE_PAGE_BARREL_DYNAMIC_SELECTORS],
+      'no-restricted-syntax': ['error', ...STORAGE_DYNAMIC_SUBMODULE_SELECTORS, ...GATEWAY_DYNAMIC_SUBMODULE_SELECTORS, ...STORAGE_PAGE_BARREL_DYNAMIC_SELECTORS],
+    },
+  },
+  // R8 脱敏边界持久守卫（见 GATEWAY_AGENT_SOURCES_REDLINE_PATTERNS 注释）。必须排在
+  // 页面块之后：同文件多块命中时后块的规则选项整体胜出，本块因此要重铺 storage +
+  // gateway barrel-only 模式与两条动态导入选择器，否则 agent-sources.ts 会失去全仓
+  // 深层导入禁令（镜像页面块的重铺处理）。域内相对导入（'./shared'、'./search-core'）
+  // 不带 gateway/ 前缀，不受 barrel-only 模式影响。
+  {
+    files: ['lib/gateway/agent-sources.ts'],
+    rules: {
+      'no-restricted-imports': ['error', {
+        patterns: [
+          ...STORAGE_BARREL_ONLY_PATTERNS,
+          ...GATEWAY_BARREL_ONLY_PATTERNS,
+          ...GATEWAY_AGENT_SOURCES_REDLINE_PATTERNS,
+        ],
+      }],
+      'no-restricted-syntax': ['error', ...STORAGE_DYNAMIC_SUBMODULE_SELECTORS, ...GATEWAY_DYNAMIC_SUBMODULE_SELECTORS],
     },
   },
 );
