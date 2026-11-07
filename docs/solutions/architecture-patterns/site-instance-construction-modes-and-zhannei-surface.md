@@ -19,7 +19,7 @@ related_components:
   - lib/engines/registry.ts
   - lib/serp-handoff.ts
   - lib/storage/site-instance-store.ts
-  - lib/gateway.ts
+  - lib/gateway/
   - lib/config-io.ts
   - components/SiteInstanceManager.tsx
   - entrypoints/serp-bar.content.ts

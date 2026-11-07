@@ -14,7 +14,7 @@ applies_when:
 related_components:
   - lib/aggregate/rerank-client.ts
   - components/AggregateSearchManager.tsx
-  - lib/gateway.ts
+  - lib/gateway/aggregate.ts
 tags: [aggregate-search, rerank, reranker-server, jina-compatible-api, cohere-api, warmup, cold-start, bge-reranker-v2-m3]
 ---
 

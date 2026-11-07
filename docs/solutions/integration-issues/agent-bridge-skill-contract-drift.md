@@ -66,7 +66,7 @@ The JSON `PROTOCOL = 2` constant is unchanged — it correctly reflects the clai
 
 ### Bug 2 — Provider whitelist drift (`brave` missing)
 
-`lib/providers/types.ts` defined `ProviderId` as 8 providers including `brave` (it has since grown to 9 with `parallel`). `handleListAgentProviders` (`lib/gateway.ts:155`) maps `allProviders()` — all of them. But Python's `PROVIDERS` tuple had only 7, missing `brave`. Python's `is_provider_list_reply` validator requires every `provider["id"] in PROVIDERS`, so `brave` failed → `invalid_reply` → HTTP 400.
+`lib/providers/types.ts` defined `ProviderId` as 8 providers including `brave` (it has since grown to 9 with `parallel`). `handleListAgentProviders` (`lib/gateway/agent-sources.ts`) maps `allProviders()` — all of them. But Python's `PROVIDERS` tuple had only 7, missing `brave`. Python's `is_provider_list_reply` validator requires every `provider["id"] in PROVIDERS`, so `brave` failed → `invalid_reply` → HTTP 400.
 
 This violates `docs/solutions/architecture-patterns/engine-capability-is-per-registry-not-per-id-union.md`: the engine whitelist must mirror the worker's registry. The engine side was already aligned at 8=8; the provider side was missed.
 

@@ -1,7 +1,7 @@
 ---
 title: "Splitting lib/storage into a domain directory while preserving queue identity and lock order"
 date: 2026-08-14
-last_updated: 2026-11-01
+last_updated: 2026-11-07
 category: architecture-patterns
 module: lib/storage
 problem_type: architecture_pattern
@@ -16,7 +16,7 @@ applies_when:
 related_components:
   - lib/config-io.ts
   - lib/schema.ts
-  - lib/gateway.ts
+  - lib/gateway/
   - eslint.config.mjs
   - tests/storage-surface.test.ts
   - tests/storage-lock-order.test.ts
@@ -44,7 +44,7 @@ tags: [module-split, barrel-exports, esm-single-instance, mutation-queues, lock-
 
 - **React 页面组件**（search / options 的大 tsx）：大是因为子组件多，正确拆法是按子组件提取，属于功能开发时的自然分解，不是机械文件拆分能受益的形态；
 - **CSS**：低价值高风险，选择器全局作用域下拆文件几乎只有风险没有收益；
-- **`lib/gateway.ts` 的薄委托包装**：大是因为 handler 多，但每个 handler 是几行委托，拆出去只增加一层间接，无域边界可循；
+- **`lib/gateway.ts` 的薄委托包装**（2026-08-14 判定，**前提已于 2026-11 失效**）：当时每个 handler 确是几行委托；此后聚合搜索在文件内长出约 270 行真域逻辑（扇出机器、信号量限流、rerank 排序），判据三条件于 2026-11 全中——已按同款几何拆为 `lib/gateway/`，先例与守卫见 `gateway-barrel-domain-split.md`。本条留下的是判定方法论：薄委托结论要带日期戳，域长出来就要重判；
 - **`lib/config-io.ts`**：导出数本来就少，校验逻辑是内聚的，拆了反而把"校验与被校验形状"分开。
 
 一句话：**拆分的收益来自"把已有的域边界变成模块边界"，而不是把行数均分**。文件大只是症状，域边界 + 宽公共面 + 混入的并发基础设施才是这里的病因。
@@ -197,7 +197,7 @@ export async function createProviderInstance(baseProviderId: ProviderId, name: s
 
 - React 页面组件——按子组件提取，不按域拆文件；
 - CSS / 样式文件——低价值高风险；
-- 薄委托层（如 `gateway.ts` 的 handler 表）——大而内聚，拆只是加间接；
+- 薄委托层——大而内聚，拆只是加间接；但这条判定**带时效**：`gateway.ts` 在 2026-08 符合本条，2026-11 聚合域长出真域逻辑、判据三条件全中后已拆分为 `lib/gateway/`（先例见 `gateway-barrel-domain-split.md`）——套用本条前先核对当前文件是否仍是几行委托，不拿旧结论复用；
 - 导出数本来就少的内聚模块（如 `config-io.ts`）——拆开反而分离了校验与被校验形状。
 
 ## Examples
@@ -299,3 +299,4 @@ rules: {
 - `docs/solutions/architecture-patterns/config-preference-pipeline.md` — `mergeImport` 的队列嵌套（现经 `withSharedKeyWrite` 原语：source → keys → maxResults），拆分后它经 barrel 导出的队列 helper 保持同一锁序。
 - `docs/solutions/architecture-patterns/provider-instance-multi-config-model.md` — 实例模型的存储 CRUD 契约（含锁序），其引用的 `lib/storage.ts` 路径已随本次拆分更新为 `lib/storage/`。
 - `docs/solutions/architecture-patterns/testable-content-script-helpers-via-lib-extraction.md` — 同一主题的另一面：为可测试性把代码抽进 `lib/`；本次拆分延续"lib 模块经统一入口消费"的约定。
+- `docs/solutions/architecture-patterns/gateway-barrel-domain-split.md` — 同款几何的第二次复制（2026-11）：上文对照清单对 `lib/gateway.ts`「薄委托包装、无域边界可循」的两处判定前提已失效（聚合扇出机器成为真域逻辑，判据三条件全中），gateway 拆分连同 barrel 几何前提与守卫组合沉淀于该记录。

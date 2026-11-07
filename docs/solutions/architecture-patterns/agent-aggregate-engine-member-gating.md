@@ -15,7 +15,8 @@ applies_when:
 tags: [agent-bridge, engine-search, gating, cws-compliance, aggregate-search, site-instances, additive-actions, ktd15]
 related_components:
   - lib/agent-bridge.ts
-  - lib/gateway.ts
+  - lib/gateway/agent-sources.ts
+  - lib/gateway/aggregate.ts
   - entrypoints/background.ts
   - lib/aggregate/eligibility.ts
   - docs/solutions/architecture-patterns/engine-extraction-for-user-initiated-aggregate.md
@@ -47,7 +48,7 @@ This refines, not contradicts, the two earlier records:
 ## Where each piece lives
 
 - Gate wrappers: `entrypoints/background.ts` `agentBridgeClaim` deps — `handleSearchSite` mirrors `handleEngineSearch` (sub-switch check + `engineInnerBudgetMs` pass-through).
-- Conditional gate: `lib/gateway.ts` `handleSearchAggregate` (members ∩ extractor-capable check before delegating to `handleAggregateSearch`), with a comment pointing here.
+- Conditional gate: `lib/gateway/agent-sources.ts` `handleSearchAggregate` (members ∩ extractor-capable check before delegating to `handleAggregateSearch`), with a comment pointing here.
 - Disabled-copy i18n key: `error_agent_engine_search_disabled` in `lib/i18n.ts` + `_locales/{zh_CN,en}/messages.json`.
 
 ## Guidance

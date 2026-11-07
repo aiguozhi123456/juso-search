@@ -16,7 +16,7 @@ related_components:
   - lib/sources.ts
   - lib/storage/
   - lib/messaging.ts
-  - lib/gateway.ts
+  - lib/gateway/
   - lib/config-io.ts
   - entrypoints/options/App.tsx
   - entrypoints/search/App.tsx

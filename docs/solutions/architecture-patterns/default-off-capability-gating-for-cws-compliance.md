@@ -29,7 +29,7 @@ The same review flagged two related but lower-risk issues: the SERP switch-bar i
 Any capability that can drive the browser to load third-party pages or extract their content **must ship off by default**, behind a two-layer opt-in:
 
 1. **A total switch** gating the entire capability surface (here: `agentBridgeEnabled`, default `false`). Checked at the message-handler entry, before any work begins. When off, the handler returns `{ ok: false }` immediately and the bridge page closes itself — the capability is invisible to the outside world.
-2. **A sub-switch** gating the highest-risk capability — third-party-page extraction (here: `engineSearchEnabled`, default `false`). Since 2026-09-14 it is capability-scoped over the three agent paths that can open engine pages, not tied to one action name: `engine-search` folds to a typed error (`{ error: 'extract-failed' }`), `search-site` returns an `ok:false` envelope carrying the `error_agent_engine_search_disabled` i18n message, and aggregate searches containing engine members are gated gateway-side (`lib/gateway.ts:314-328`; decision record `agent-aggregate-engine-member-gating.md`). Checked inside the executor wrappers and the gateway, not the handler entry, so the lower-risk actions (provider search, list-providers) still work once the total switch is on.
+2. **A sub-switch** gating the highest-risk capability — third-party-page extraction (here: `engineSearchEnabled`, default `false`). Since 2026-09-14 it is capability-scoped over the three agent paths that can open engine pages, not tied to one action name: `engine-search` folds to a typed error (`{ error: 'extract-failed' }`), `search-site` returns an `ok:false` envelope carrying the `error_agent_engine_search_disabled` i18n message, and aggregate searches containing engine members are gated gateway-side (`lib/gateway/agent-sources.ts` → `handleSearchAggregate`; decision record `agent-aggregate-engine-member-gating.md`). Checked inside the executor wrappers and the gateway, not the handler entry, so the lower-risk actions (provider search, list-providers) still work once the total switch is on.
 
 The sub-switch must be **UI-disabled when the total switch is off** (`disabled={!bridgeEnabled}`), so the user cannot enable the high-risk path without first enabling the surface that governs it.
 
@@ -54,7 +54,7 @@ onMessage('agentBridgeClaim', async ({ data, sender }) => {
     listAggregates: handleListAgentAggregates,
     handleSearchAggregate: handleSearchAggregate,
     // Sub-switch: capability-scoped over third-party-page extraction (engine-search,
-    // search-site; aggregate engine members are gated in lib/gateway.ts). Wraps the
+    // search-site; aggregate engine members are gated in lib/gateway/agent-sources.ts). Wraps the
     // executor dependencies, so runAgentBridge's signature stays clean and the gate
     // is testable in isolation.
     handleSearchSite: async (request, signal, deadline) => {

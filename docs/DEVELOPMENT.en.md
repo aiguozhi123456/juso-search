@@ -44,7 +44,7 @@ The development build (`build:dev`) uses a built-in public key to keep the exten
 
 - `entrypoints/search/`: independent human search page, source switching, cache, and history.
 - `entrypoints/options/`: local credentials, Search Source preferences, Site Instance / Aggregate Instance / Custom Engine / Provider Instance management, and Agent Bridge settings.
-- `entrypoints/background.ts` and `lib/gateway.ts`: background service, message gateway, and bounded Agent Bridge actions.
+- `entrypoints/background.ts` and `lib/gateway/` (index.ts barrel + domain submodules): background service, message gateway, and bounded Agent Bridge actions.
 - `lib/providers/`: adapters and normalized response model for Tavily, Exa, Brave, Stepfun pay-as-you-go, Step Plan, Jina, Doubao (Custom/Global), Parallel, DeepSeek, and AnySearch.
 - `lib/provider-instances.ts`: multiple instances per provider (tuned-option variants); each instance is a first-class quick-switch target and holds no credentials. The gateway resolves `ProviderInstanceId → { providerId, options }` at the boundary.
 - `lib/aggregate/` and `lib/aggregate-instances.ts`: aggregate search — aggregate instances (member source set + topN), member eligibility, and the rerank client (endpoint whitelist, cohere / jev protocols); member results are merged, reranked, and returned.

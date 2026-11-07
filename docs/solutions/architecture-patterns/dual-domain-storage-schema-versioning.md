@@ -315,7 +315,7 @@ export async function ensureSchema(): Promise<void> {
   });
 }
 
-// lib/gateway.ts
+// lib/gateway/shared.ts
 export function getSchemaReady(): Promise<void> {
   if (!readyPromise) {
     readyPromise = (async () => {
@@ -345,7 +345,7 @@ const url = URL.createObjectURL(blob);
 ### After: worker-owned export, key never leaves the worker
 
 ```ts
-// lib/gateway.ts
+// lib/gateway/cache-config-io.ts
 async function handleExportConfig() {
   await getSchemaReady();
   const payload = await buildExportPayload(); // worker reads keys via get([...])
@@ -365,7 +365,8 @@ async function handleExportConfig() {
 - `lib/schema.ts` — config-domain versioning: `CURRENT_SCHEMA_VERSION`, `migrations`, `migrateConfig`, `ensureSchema`, `diffKeys`
 - `lib/search-cache.ts` — cache-domain versioning: `CURRENT_CACHE_SCHEMA_VERSION`, `cacheMigrations`, `migrateCachePool`, `ensureCacheSchema`, `runCacheMigration`, `recoverCacheSchemaByClear`
 - `lib/config-io.ts` — export/import: `buildExportPayload`, `parseImportPayload`, `previewImport`, `mergeImport`
-- `lib/gateway.ts` — worker handlers and the readiness gate: `getSchemaReady`, `handleExportConfig`, `handlePreviewImport`, `handleImportConfig`
+- `lib/gateway/shared.ts` — the readiness gate: `getSchemaReady`
+- `lib/gateway/cache-config-io.ts` — export/import handlers: `handleExportConfig`, `handlePreviewImport`, `handleImportConfig`
 - `lib/storage/provider-keys-store.ts` — `withProviderKeysMutation` (serialization queue for atomic providerKeys mutations)
 - `lib/storage/source-graph-store.ts` — `withSourceMutation` (serialization queue for atomic source-graph mutations)
 - [separate-active-search-source-from-active-byok-provider](./separate-active-search-source-from-active-byok-provider.md) — documents why `activeSource` belongs in the config domain while `activeProvider` remains provider-only

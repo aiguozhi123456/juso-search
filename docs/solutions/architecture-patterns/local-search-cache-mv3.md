@@ -15,7 +15,7 @@ applies_when:
 related_components:
   - lib/search-cache.ts
   - lib/storage/
-  - lib/gateway.ts
+  - lib/gateway/
   - lib/messaging.ts
   - lib/useSearchCache.ts
   - components/SearchCachePanel.tsx
@@ -90,7 +90,7 @@ Cache hit returns immediately without calling the provider. The `forceRefresh`
 flag lets the user explicitly request a fresh result:
 
 ```typescript
-// lib/gateway.ts — simplified pre-instance pseudocode; see "Cache key" section above for the
+// lib/gateway/search-core.ts — simplified pre-instance pseudocode; see "Cache key" section above for the
 // current `${instanceId ?? providerId}:${query}` keying (the real gateway threads a
 // `cacheKeyId` from `resolveSearchSource` into both `getCachedSearch(cacheKeyId, query)`
 // and `saveCachedSearch(response, cacheKeyId)`).
@@ -221,7 +221,7 @@ const reply = await sendMessage('search', {
   providerId: opts.providerId ?? active ?? undefined,
 });
 
-// lib/gateway.ts — worker handler
+// lib/gateway/search-core.ts — worker handler
 const providerId = await resolveSearchProvider(request.providerId);
 if (!providerId && request.providerId) {
   return { ok: false, error: { kind: 'keyMissing', message: t(MSG.error_key_missing_provider, ...) } };

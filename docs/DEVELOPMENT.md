@@ -44,7 +44,7 @@ npm run lint     # eslint .
 
 - `entrypoints/search/`：独立人类搜索页、搜索来源切换、缓存与历史。
 - `entrypoints/options/`：本地密钥、来源偏好、Site Instance / Aggregate Instance / Custom Engine / Provider Instance 管理与 Agent Bridge 设置。
-- `entrypoints/background.ts`、`lib/gateway.ts`：后台服务、消息网关与 Agent Bridge 的受限执行入口。
+- `entrypoints/background.ts`、`lib/gateway/`（index.ts barrel + 域子模块）：后台服务、消息网关与 Agent Bridge 的受限执行入口。
 - `lib/providers/`：Tavily、Exa、Brave、Stepfun 按量与 Step Plan、Jina、Doubao（Custom/Global）、Parallel、DeepSeek、AnySearch 的适配器及统一响应模型。
 - `lib/provider-instances.ts`：同一 provider 的多实例（调好参数的变体），实例是快切栏一等目标，不持有密钥；gateway 在边界解析 `ProviderInstanceId → { providerId, options }`。
 - `lib/aggregate/` 与 `lib/aggregate-instances.ts`：聚合搜索——聚合实例（成员来源集 + topN）、成员资格判定与 rerank 客户端（endpoint 白名单，cohere / jev 两种协议），成员结果合并重排后返回。

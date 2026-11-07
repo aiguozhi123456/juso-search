@@ -17,7 +17,7 @@ related_components:
   - lib/storage/
   - lib/schema.ts
   - lib/messaging.ts
-  - lib/gateway.ts
+  - lib/gateway/
   - lib/config-io.ts
   - entrypoints/background.ts
   - entrypoints/options/App.tsx
@@ -52,7 +52,7 @@ tags:
 2. **存储**（`lib/storage/`，键常量在 keys.ts、pref getter/setter 在 prefs-store.ts）：键常量、写串行队列（`withXMutation`）、getter/setter；getter 精确读自身键，绝不 `get(null)`。
 3. **schema 白名单**（`lib/schema.ts`）：把新键加进 `CONFIG_KEYS`，否则 `ensureSchema` 不会读/写它。默认值安全（如空数组）时**无需 bump 版本**——getter 会把缺失规范化为默认。
 4. **消息契约**（`lib/messaging.ts`）：把字段加进 `ProviderConfigReply`，并在 `ProtocolMap` 加一个 setter 消息。
-5. **gateway**（`lib/gateway.ts`）：在 `handleGetProviderConfig` 读取并在返回值带上；新增 `handleSetX`。
+5. **gateway**（`lib/gateway/`）：在 `handleGetProviderConfig`（`lib/gateway/search-core.ts`）读取并在返回值带上；新增 `handleSetX`（prefs setter 落 `lib/gateway/entity-crud.ts`）。
 6. **background 路由**（`entrypoints/background.ts`）：`onMessage` 注册 setter。
 7. **配置导入/导出**（`lib/config-io.ts`）：`ConfigExport` 字段、`buildExportPayload` 读取、`parseImportPayload` 校验（区分**字段缺失**与**字段存在**）、`previewImport` diff、`mergeImport` 覆盖（由 `applyPrefs` 把关）+ 新 `ImportReport` 字段、`PrefDiff` key 联合类型；把新键加进每一处 `get([...])`，并把写串行队列嵌进 `mergeImport`。
 8. **i18n**（`lib/i18n.ts` 的 `MSG` + `_locales/{zh_CN,en}/messages.json`）：三方一致性测试（`tests/i18n-parity.test.ts`）强制 `MSG` ⊆ 两个 locale 且两侧键集相同。
@@ -120,7 +120,7 @@ tags:
 ## Examples
 
 - **稀疏 vs 完整：** 见上文两个规范化函数的对照——这是本学习唯一需要记进代码的分歧。
-- **第二个偏好的完整触点：** `sourceHidden` 按 §八层清单依次落地于 `lib/sources.ts`、`lib/storage/`、`lib/schema.ts`、`lib/messaging.ts`、`lib/gateway.ts`、`entrypoints/background.ts`、`lib/config-io.ts`、`lib/i18n.ts` + 两份 locale，外加三个 entrypoints 消费端与设置页开关。
+- **第二个偏好的完整触点：** `sourceHidden` 按 §八层清单依次落地于 `lib/sources.ts`、`lib/storage/`、`lib/schema.ts`、`lib/messaging.ts`、`lib/gateway/`、`entrypoints/background.ts`、`lib/config-io.ts`、`lib/i18n.ts` + 两份 locale，外加三个 entrypoints 消费端与设置页开关。
 - **设置页防陈旧：** 开关沿用 sourceOrder 的 revision 守卫——请求发出后只要本地隐藏态经历乐观切换，陈旧配置响应就不能再写回隐藏状态（实现细节见 *persistent-source-order-and-visible-projection*）。
 
 ## Related

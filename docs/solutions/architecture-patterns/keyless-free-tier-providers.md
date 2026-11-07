@@ -88,6 +88,6 @@ target the keyless placeholder for unkeyed keyless rows.
 
 - `lib/providers/registry.ts` — `isProviderKeyless` / `isProviderUsable` / `preferredProviderFallback`
 - `lib/providers/http.ts` — `overrideStatusError` hook
-- `lib/gateway.ts` — keyless gate + `withKeylessRateLimitHint`
+- `lib/gateway/search-core.ts` — keyless gate + `withKeylessRateLimitHint`
 - Supersedes the "intentionally not wired" note in
   `docs/solutions/tooling-decisions/deepseek-anysearch-providers.md` (AnySearch section)

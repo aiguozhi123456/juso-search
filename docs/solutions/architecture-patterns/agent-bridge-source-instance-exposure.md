@@ -18,7 +18,7 @@ resolution_type: tooling_addition
 tags: [agent-bridge, site-instances, aggregate-instances, protocol-v2, additive-actions, juso-skill, mcp, match-query]
 related_components:
   - "lib/agent-bridge.ts"
-  - "lib/gateway.ts"
+  - "lib/gateway/agent-sources.ts"
   - "entrypoints/background.ts"
   - "lib/engine-search.ts"
   - "entrypoints/engine-extractor.content.ts"
@@ -77,7 +77,7 @@ export type AgentSiteSearchReply =
   ? (await deps.listSites?.()) ?? { ok: false, error: { kind: 'unknown', message: 'Service unavailable.' } }
 ```
 
-### 2. Sanitized handlers (`lib/gateway.ts`)
+### 2. Sanitized handlers (`lib/gateway/agent-sources.ts`)
 
 - **Lists carry id/label/status only, never keys** — the BYOK invariant. `handleListAgentSites` maps definitions to `{ id, label, engineId, target, description }` where `target` is the normalized public hostname; `handleListAgentAggregates` returns `{ id, label, eligible, topN, members }` with `eligible` computed through the **same** `resolveAggregateEligibility` context the executor uses, so the list never advertises an instance the executor would refuse.
 - **`handleSearchSiteInstance`** resolves the definition → `buildSiteInstanceUrl` → `runEngineSearch` with the pre-constructed `serpUrl` plus `matchQuery` derived worker-side from `matchEngineByUrl(serpUrl)` — the constructed URL itself is the single source of the URL↔request matching text, so prefix-construction modes and the zhannei surface both match without mode-specific branches. Unknown/deleted id and URL-construction failure return the `ok:false` envelope (the `search-instance` precedent); extraction error kinds (`challenge`/`timeout`/…) pass through as `message` with `kind: 'providerError'` (engine-page-side failure, not an id/config problem).

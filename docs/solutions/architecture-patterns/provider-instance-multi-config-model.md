@@ -14,7 +14,7 @@ applies_when:
   - "Keying a cache by a new dimension that must coexist with the old keying without cross-collision"
 related_components:
   - lib/provider-instances.ts
-  - lib/gateway.ts
+  - lib/gateway/
   - lib/storage/
   - lib/search-cache.ts
   - lib/sources.ts
@@ -97,10 +97,10 @@ This is the same discipline `separate-active-search-source-from-active-byok-prov
 
 ### Resolve at the gateway boundary; thread a `cacheKeyId` through the resolution chain
 
-The boundary lives in `lib/gateway.ts` as `resolveInstance`:
+The boundary lives in `lib/gateway/search-core.ts` as `resolveInstance`:
 
 ```ts
-// lib/gateway.ts:935-948
+// lib/gateway/search-core.ts
 export async function resolveInstance(sourceId: SourceId | undefined): Promise<{
   providerId: ProviderId;
   providerSettings?: Record<string, unknown>;
@@ -122,7 +122,7 @@ Three things happen here: (1) the instance id is converted to its base `Provider
 The `cacheKeyId` is the subtle part. It is threaded through `resolveSearchSource` → `resolveBareProvider` → `runProviderSearch` so that the cache read and the cache write agree on the key:
 
 ```ts
-// lib/gateway.ts:970-976
+// lib/gateway/search-core.ts
 async function resolveBareProvider(providerId: ProviderId): Promise<{ providerId: ProviderId; providerSettings?: Record<string, unknown>; cacheKeyId: string }> {
   const instances = await getProviderInstances();
   const defaultInstance = instances.find((instance) => instance.baseProviderId === providerId);
@@ -137,7 +137,7 @@ Note `resolveBareProvider` deliberately uses the **default instance's id** as th
 `runProviderSearch` consumes the resolution and uses `cacheKeyId` for both the cache read and the cache write:
 
 ```ts
-// lib/gateway.ts:884-926
+// lib/gateway/search-core.ts
 async function runProviderSearch(
   query: string,
   resolution: { providerId: ProviderId; providerSettings?: Record<string, unknown>; cacheKeyId: string },
@@ -165,7 +165,7 @@ async function runProviderSearch(
 }
 ```
 
-*Update 2026-11-01: the key gate shown above has since been softened for keyless providers — adapters may declare `keyOptional` (a free tier usable without a key, rate-limited by IP), and `runProviderSearch` now returns `keyMissing` only when the provider is not keyless, calling the adapter with `key ?? ''` (`lib/gateway.ts:904-917`). The `ProviderId`-only boundary around `getAdapter`/`getKey` is unchanged.*
+*Update 2026-11-01: the key gate shown above has since been softened for keyless providers — adapters may declare `keyOptional` (a free tier usable without a key, rate-limited by IP), and `runProviderSearch` now returns `keyMissing` only when the provider is not keyless, calling the adapter with `key ?? ''` (`lib/gateway/search-core.ts`). The `ProviderId`-only boundary around `getAdapter`/`getKey` is unchanged.*
 
 The `...(providerSettings !== undefined ? { providerSettings } : {})` spread is the same "omit when unset" idiom `per-provider-config-worker-injection` established for `maxResults`: when there are no instances, the field is absent and the adapter falls back to its own defaults. No sentinel, no `undefined` leak.
 
@@ -179,9 +179,9 @@ When a bare provider id is searched (agent v1, or a UI that hasn't migrated to i
 
 **Auto-create on key config.** When a provider key is saved (`handleSaveProviderKey`) and the provider is in `PROVIDERS_WITH_INSTANCE_OPTIONS` and has no existing instances, a default instance is auto-created with empty options (`{}` — the adapter's normalizer fills defaults) and the provider's display label as its name. This is done atomically via `ensureDefaultInstance` (in `lib/storage/provider-instance-store.ts`, inside `withSourceMutation(() => withProviderInstancesMutation(...))` — source queue first, then instance queue, matching `createProviderInstance` / `updateProviderInstance` / `deleteProviderInstance`), which checks for existing instances before creating — so re-adding a deleted key does not create a duplicate. This ensures every instance-supporting provider always has ≥1 instance, making the model uniform (no bare pill ever appears for instance-supporting providers).
 
-**Backfill on config read.** Key-save auto-create only covers users who save a key *after* the instance feature shipped. Older users who configured exa/doubao keys before instances existed would otherwise keep a bare provider pill forever. `handleGetProviderConfig` (`lib/gateway.ts`) therefore lazily backfills: it reads the config snapshot, and for any provider in `PROVIDERS_WITH_INSTANCE_OPTIONS` that is configured (key exists — only read in the worker context, BYOK-safe) yet has zero instances, it calls the same `ensureDefaultInstance`. The snapshot returned to the UI is re-read after backfill so the new instance is projected immediately. The backfill is idempotent (missing set is empty once done — `ensureDefaultInstance` is itself a no-op when an instance exists), costs zero extra storage reads in steady state, and is best-effort: a failed backfill never blocks the config reply. Chosen trigger point: every UI surface (search page / options / SERP bar) pulls config through this one worker message, so a single lazy backfill here self-heals all of them. A read-path backfill is preferred over a schema migration for three reasons: (1) it also covers keys filled by config import (`mergeImport` only fills empty slots and never re-triggers key-save auto-create); (2) it keeps the migration chain (`ensureSchema`, worker-only at `lib/gateway.ts:67-74`, pre-warmed at `entrypoints/background.ts:60`) a pure key-stamping function — a migration would have to read key existence inside schema code, leaking the BYOK check out of the read path it belongs to; (3) it self-heals storage that was manually edited back to zero instances.
+**Backfill on config read.** Key-save auto-create only covers users who save a key *after* the instance feature shipped. Older users who configured exa/doubao keys before instances existed would otherwise keep a bare provider pill forever. `handleGetProviderConfig` (`lib/gateway/search-core.ts`) therefore lazily backfills: it reads the config snapshot, and for any provider in `PROVIDERS_WITH_INSTANCE_OPTIONS` that is configured (key exists — only read in the worker context, BYOK-safe) yet has zero instances, it calls the same `ensureDefaultInstance`. The snapshot returned to the UI is re-read after backfill so the new instance is projected immediately. The backfill is idempotent (missing set is empty once done — `ensureDefaultInstance` is itself a no-op when an instance exists), costs zero extra storage reads in steady state, and is best-effort: a failed backfill never blocks the config reply. Chosen trigger point: every UI surface (search page / options / SERP bar) pulls config through this one worker message, so a single lazy backfill here self-heals all of them. A read-path backfill is preferred over a schema migration for three reasons: (1) it also covers keys filled by config import (`mergeImport` only fills empty slots and never re-triggers key-save auto-create); (2) it keeps the migration chain (`ensureSchema`, worker-only behind the `getSchemaReady` readiness gate in `lib/gateway/shared.ts`, pre-warmed at worker startup in `entrypoints/background.ts`) a pure key-stamping function — a migration would have to read key existence inside schema code, leaking the BYOK check out of the read path it belongs to; (3) it self-heals storage that was manually edited back to zero instances.
 
-The cost of implicit-first is that "first in storage order" is an implicit contract. It is documented at `resolveBareProvider` (`lib/gateway.ts:968-969`) and exercised by tests. The benefit is one fewer storage field and one fewer consistency invariant to maintain. The auto-create + sole-instance protection together ensure the default is always present and stable.
+The cost of implicit-first is that "first in storage order" is an implicit contract. It is documented at `resolveBareProvider` (`lib/gateway/search-core.ts`) and exercised by tests. The benefit is one fewer storage field and one fewer consistency invariant to maintain. The auto-create + sole-instance protection together ensure the default is always present and stable.
 
 ### `effectiveActiveSource` must map bare provider ids to instance ids
 
@@ -322,7 +322,7 @@ buildRequest(query, opts, apiKey) {
 
 - Exa ships options (6 fields: searchType, category, includeDomains, excludeDomains, textMaxCharacters, highlightsMaxCharacters) and Doubao ships options (9 fields: timeRange, needContent, needUrl, sites, blockHosts, onlyAuthoritative, queryRewrite, contentFormat, industry). Result count (`numResults`) is **not** an instance option — the provider-level `maxResults` stepper is the single source of truth for result count. This avoids a dead-form-field bug where provider-level maxResults would silently override instance-level numResults.
 - The framework is schema-agnostic from day one: each adapter owns its options schema and normalizer, and the form is just a draft-to-settings projection in `ProviderInstanceManager`.
-- Adding options for a third provider requires **no change to `SearchOptions`, `gateway.ts`, `messaging.ts`, or the cache**. It requires only: (1) an options type + normalizer in the new adapter, (2) an options form in `ProviderInstanceManager`, (3) an entry in `PROVIDERS_WITH_INSTANCE_OPTIONS`.
+- Adding options for a third provider requires **no change to `SearchOptions`, `lib/gateway/`, `messaging.ts`, or the cache**. It requires only: (1) an options type + normalizer in the new adapter, (2) an options form in `ProviderInstanceManager`, (3) an entry in `PROVIDERS_WITH_INSTANCE_OPTIONS`.
 
 The `PROVIDERS_WITH_INSTANCE_OPTIONS` set (`lib/provider-instances.ts:32-35`) is the hardcode that gates which providers appear in the "create instance" dropdown:
 
@@ -378,7 +378,7 @@ Keying by `cacheKeyId` (which is the instance id for instance searches, the prov
 
 ### The generic `providerSettings` channel avoids a Phase 2 framework rewrite
 
-If `SearchOptions` had gained `exaCategory?: string`, then adding Tavily options in Phase 2 would require another field, another gateway injection branch, another cache-key audit, and another schema bump. The generic `Record<string, unknown>` channel means Phase 2 is purely additive at the adapter layer: the new adapter declares its options type, its normalizer, and its `buildRequest` reads from `opts.providerSettings`. The framework (`SearchOptions`, `gateway.ts`, `messaging.ts`, `search-cache.ts`) does not change. This is the same "schema-agnostic from day one" discipline that kept `maxResults` out of the cache key — the framework should not know more about provider options than it has to.
+If `SearchOptions` had gained `exaCategory?: string`, then adding Tavily options in Phase 2 would require another field, another gateway injection branch, another cache-key audit, and another schema bump. The generic `Record<string, unknown>` channel means Phase 2 is purely additive at the adapter layer: the new adapter declares its options type, its normalizer, and its `buildRequest` reads from `opts.providerSettings`. The framework (`SearchOptions`, `lib/gateway/`, `messaging.ts`, `search-cache.ts`) does not change. This is the same "schema-agnostic from day one" discipline that kept `maxResults` out of the cache key — the framework should not know more about provider options than it has to.
 
 ### Cautionary lesson 1: the cache-key integration seam bug (parallel implementations without reconciliation)
 
@@ -386,7 +386,7 @@ This bug was found during reconciliation, not during implementation. The plan sp
 
 The seam: IU4's `runProviderSearch` **keyed the cache by `providerId`** and called `saveCachedSearch(response)` **without the instance id** — because IU4 was written before IU6's `saveCachedSearch(response, id)` signature existed, and the fixer did not reconcile after IU6 landed. The result: IU6's per-instance keying was in place, but IU4 bypassed it by passing the provider id as the key and omitting the instance id from the save. Two instances of the same provider would write under the same `providerId:query` key, and the second would overwrite the first. The per-instance keying existed in the cache module but was never exercised by the gateway.
 
-The fix was to thread `cacheKeyId` through the entire resolution chain (`resolveInstance` / `resolveSearchSource` / `resolveBareProvider` all return it; `runProviderSearch` reads it and passes it to both `getCachedSearch` and `saveCachedSearch`). This is the `cacheKeyId` field visible in `lib/gateway.ts:886` and `:890`.
+The fix was to thread `cacheKeyId` through the entire resolution chain (`resolveInstance` / `resolveSearchSource` / `resolveBareProvider` all return it; `runProviderSearch` reads it and passes it to both `getCachedSearch` and `saveCachedSearch`). This is the `cacheKeyId` field visible in `lib/gateway/search-core.ts` (`resolveInstance` / `runProviderSearch`).
 
 **The general lesson:** when two parallel work units touch a shared seam (here: the cache key and the cache write), the integration point must be explicitly reconciled. "Both units passed their own tests" is not sufficient, because each unit's tests mocked the other side. The seam only exists in the integrated path. The reconciliation audit — "does `runProviderSearch` pass the same id to `getCachedSearch` and `saveCachedSearch` that `resolveInstance` chose?" — is the check that catches this class of bug. It should be a mandatory step whenever a parameter is threaded across a unit boundary that was implemented in parallel.
 
@@ -421,7 +421,7 @@ Do not apply the "additive action" pattern when the new capability is a true gen
 The single function that converts a `SourceId` (which may be an instance id) into the `{ providerId, providerSettings, cacheKeyId }` triple that the worker BYOK path consumes. After this function returns, no instance id flows further:
 
 ```ts
-// lib/gateway.ts:935-948
+// lib/gateway/search-core.ts
 export async function resolveInstance(sourceId: SourceId | undefined): Promise<{
   providerId: ProviderId;
   providerSettings?: Record<string, unknown>;
@@ -445,7 +445,7 @@ export async function resolveInstance(sourceId: SourceId | undefined): Promise<{
 The resolution returns a `cacheKeyId`; `runProviderSearch` uses it for both read and write. This is the seam that was broken in cautionary lesson 1, and the fix is the `cacheKeyId` parameter visible here:
 
 ```ts
-// lib/gateway.ts:890-924 (excerpt)
+// lib/gateway/search-core.ts (excerpt)
 const { providerId, providerSettings, cacheKeyId } = resolution;
 if (!forceRefresh) {
   const cached = await getCachedSearch(cacheKeyId, query);          // <- read with cacheKeyId
@@ -492,7 +492,7 @@ if (value.action === 'search-instance') {
 The v1 `search` action follows and still rejects instance ids in the `providerId` slot (`lib/agent-bridge.ts:257`: `!isProviderId(value.providerId)`). `handleListAgentInstances` returns the desensitized shape:
 
 ```ts
-// lib/gateway.ts:176-189
+// lib/gateway/agent-sources.ts
 export async function handleListAgentInstances(): Promise<{ instances: AgentInstance[] }> {
   await getSchemaReady();
   const [instances, configured] = await Promise.all([getProviderInstances(), getConfiguredProviderIds()]);
@@ -514,7 +514,7 @@ export async function handleListAgentInstances(): Promise<{ instances: AgentInst
 The gateway injects `providerSettings` as a generic bag; the Exa adapter owns the schema and sanitizes at its boundary:
 
 ```ts
-// lib/gateway.ts:910-917
+// lib/gateway/search-core.ts
 const options: SearchOptions = {
   signal,
   ...(maxResults !== null ? { maxResults } : {}),
@@ -552,7 +552,7 @@ buildRequest(query, opts, apiKey) {
 
 - **`docs/solutions/architecture-patterns/separate-active-search-source-from-active-byok-provider.md`** — the `SourceId` vs `ProviderId` boundary this feature extends. Instances add a second inhabited `SourceId` variant (after engines) that must obey the same "never enter `ProviderId`" rule.
 - **`docs/solutions/architecture-patterns/derive-provider-id-set-from-registry.md`** — the `PROVIDER_IDS` derivation pattern. `provider-instances.ts` derives its `PROVIDER_IDS` set from `allProviders()` rather than hand-maintaining a copy of the `ProviderId` union; this doc records why and distinguishes it from `PROVIDERS_WITH_INSTANCE_OPTIONS` (which is deliberately hand-maintained).
-- **`docs/solutions/architecture-patterns/per-provider-config-worker-injection.md`** — the worker-injection pattern (`maxResults` precedent) that `providerSettings` follows. The cache-invalidation pitfall recorded there is the direct ancestor of the cache-key seam bug recorded here; the `clearSearchCache()` on `handleUpdateProviderInstance` / `handleDeleteProviderInstance` (`lib/gateway.ts:245`, `:255`) follows the same "clear on write when the key doesn't include the setting" rule.
+- **`docs/solutions/architecture-patterns/per-provider-config-worker-injection.md`** — the worker-injection pattern (`maxResults` precedent) that `providerSettings` follows. The cache-invalidation pitfall recorded there is the direct ancestor of the cache-key seam bug recorded here; the `clearSearchCache()` on `handleUpdateProviderInstance` / `handleDeleteProviderInstance` (`lib/gateway/entity-crud.ts`) follows the same "clear on write when the key doesn't include the setting" rule.
 - **`lib/site-instances.ts` / `lib/custom-engines.ts`** — the entity pattern that `provider-instances.ts` mirrors (type + id guard + normalizer + byte-budget + bounded-collection guard). The storage CRUD and config-IO branches are the fourth copy of this pattern.
 - **`docs/solutions/architecture-patterns/dual-domain-storage-schema-versioning.md`** — the cache-domain schema migration chain that the v1→v2 migration exercises for the first time. The `recoverCacheSchemaByClear` fallback is what makes "drop all entries" a safe migration.
 - **`docs/solutions/logic-errors/source-graph-new-type-threading-data-loss.md`** — the threading-data-loss bug class that the `storage.ts` instance-id stripping bug (cautionary lesson 2) is a direct instance of. The "enumerate every normalizer caller" prevention checklist applies to any new `SourceId` variant.

@@ -14,7 +14,8 @@ applies_when:
   - "Auditing where the three KTD15 landing conditions (decision record, code comment, warning copy) live"
 tags: [aggregate-search, engine-search, gating, cws-compliance, opt-in, user-consent, engine-extraction, ktd15]
 related_components:
-  - lib/gateway.ts
+  - lib/gateway/aggregate.ts
+  - lib/gateway/agent-sources.ts
   - lib/aggregate/eligibility.ts
   - components/AggregateSearchManager.tsx
   - lib/i18n.ts
@@ -43,7 +44,7 @@ Reusing the agent gate for the aggregate path would also be wrong for independen
 ## The three landing conditions (KTD15) and where each lives
 
 1. **Decision record** — this document.
-2. **Code comment pointing here** — `lib/gateway.ts`, the comment block directly above `runEngineAggregateMember` (the aggregate engine-member dispatch; KTD15②), plus the derivation comments in `lib/aggregate/eligibility.ts` (`extractorCapableEngineIds`, the single source of truth for which engines are aggregate-member candidates, shared by the Options checklist and the gateway fan-out check — R9).
+2. **Code comment pointing here** — `lib/gateway/aggregate.ts`, the comment block directly above `runEngineAggregateMember` (the aggregate engine-member dispatch; KTD15②), plus the derivation comments in `lib/aggregate/eligibility.ts` (`extractorCapableEngineIds`, the single source of truth for which engines are aggregate-member candidates, shared by the Options checklist and the gateway fan-out check — R9).
 3. **Options warning copy (KTD15③)** — i18n key `opts_aggregate_engine_warning`:
    - `lib/i18n.ts` `MSG.opts_aggregate_engine_warning` (line 610),
    - `public/_locales/zh_CN/messages.json` line 438 and `public/_locales/en/messages.json` line 438,
@@ -52,7 +53,7 @@ Reusing the agent gate for the aggregate path would also be wrong for independen
 ## Guidance
 
 - When adding a **new** capability that opens background tabs: classify it first as *programmatic/agent-driven* (default-off gate required, follow `default-off-capability-gating-for-cws-compliance.md`) or *user-initiated via visible UI* (no agent gate; consent = the user's explicit configuration/invocation, ideally accompanied by a warning at the consent point, as done here).
-- Do not widen `engineSearchEnabled`'s readers beyond the agent bridge's third-party-page-extraction paths (`engine-search` and `search-site` in `entrypoints/background.ts`; bridge aggregates containing engine members in `lib/gateway.ts`). New `runEngineSearch` call sites must state which side of the line they are on, with a comment pointing at a decision record.
+- Do not widen `engineSearchEnabled`'s readers beyond the agent bridge's third-party-page-extraction paths (`engine-search` and `search-site` in `entrypoints/background.ts`; bridge aggregates containing engine members in `lib/gateway/agent-sources.ts`). New `runEngineSearch` call sites must state which side of the line they are on, with a comment pointing at a decision record.
 - Engine membership eligibility derives from the extractor registry (see `engine-capability-is-per-registry-not-per-id-union.md`), never from the `EngineId` union — the aggregate path uses `extractorCapableEngineIds()` as its single derivation, both for the Options checklist and the fan-out check (registry drift → that member fails individually, the aggregate search itself does not throw).
 
 ## Why This Matters

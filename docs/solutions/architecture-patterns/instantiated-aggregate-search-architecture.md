@@ -16,7 +16,7 @@ related_components:
   - lib/aggregate/types.ts
   - lib/aggregate/eligibility.ts
   - lib/aggregate/rerank-client.ts
-  - lib/gateway.ts
+  - lib/gateway/aggregate.ts
   - lib/sources.ts
   - lib/storage/aggregate-instance-store.ts
 tags: [aggregate-search, instance-pipeline, aggregate-instance, rerank-config, loopback, source-graph, eligibility, byok]
@@ -95,7 +95,7 @@ export function validateRerankEndpoint(raw: string): RerankEndpointValidation {
 engine 成员（extractor-capable 的 `EngineId`）经 `runEngineSearch` 执行：并发信号量 ≤3、总预算 20s、**恒实时抽取、无成员级缓存**（临时 SERP tab 抽取没有稳定内容可缓存）。贡献结果借位归一响应的 provider 字段：
 
 ```ts
-// lib/gateway.ts runEngineAggregateMember
+// lib/gateway/aggregate.ts runEngineAggregateMember
 // EngineId ≠ ProviderId（两个不相交 id 域）：engine 的临时归一响应借位 provider 字段——该响应
 // 只进聚合 merge（merge 只读 answer/results），绝不触 getAdapter/getKey，绝不单独入子缓存。
 const response: NormalizedSearchResponse = { query, provider: member as unknown as ProviderId, results: result.results };

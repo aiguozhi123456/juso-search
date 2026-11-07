@@ -14,7 +14,7 @@ applies_when:
 related_components:
   - lib/storage/
   - lib/messaging.ts
-  - lib/gateway.ts
+  - lib/gateway/
   - entrypoints/options/App.tsx
   - entrypoints/search/App.tsx
   - lib/config-io.ts

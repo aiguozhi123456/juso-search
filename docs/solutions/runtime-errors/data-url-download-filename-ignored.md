@@ -46,7 +46,7 @@ Both worker-side download paths — Config Export (`handleExportConfig`) and Age
 
 Register the extension's own `browser.downloads.onDeterminingFilename` listener that forces `suggest({ filename })` for downloads initiated by this extension, and passes through (`suggest()`) for all others. This is the workaround recommended by Chrome's official docs and the community.
 
-**`lib/download-filename-guard.ts`** (moved out of `lib/gateway.ts` wholesale, zero behavior change; `lib/gateway.ts` re-exports `installDownloadFilenameGuard` / `triggerDownload` so consumers stay unchanged) — a pending-filename queue and a guard installer; `triggerDownload` enqueues before calling `download`:
+**`lib/download-filename-guard.ts`** (moved out of the pre-split `lib/gateway.ts` wholesale, zero behavior change; after the 2026-11 gateway split `lib/gateway/index.ts` re-exports `installDownloadFilenameGuard` while `lib/gateway/cache-config-io.ts` imports `triggerDownload` directly) — a pending-filename queue and a guard installer; `triggerDownload` enqueues before calling `download`:
 
 ```ts
 // Chrome 对 data: URL 下载不可靠地应用 filename（回退默认名，中文 locale 为「下载」）；

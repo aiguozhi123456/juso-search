@@ -90,12 +90,12 @@ Keeping these seams separate is the reason a custom dev build (unknown id, but `
 
 ### Worker-side packaging and messaging flow
 
-The packager runs entirely inside the MV3 worker. The flow mirrors the existing `handleExportConfig` precedent (`lib/gateway.ts:795`):
+The packager runs entirely inside the MV3 worker. The flow mirrors the existing `handleExportConfig` precedent (`lib/gateway/cache-config-io.ts`):
 
 ```text
 Options UI (AgentBridgeSettings) ──sendMessage('packageAgentSkill')──▶ worker
   entrypoints/background.ts:173  onMessage('packageAgentSkill', () => handlePackageAgentSkill())
-  lib/gateway.ts:822             handlePackageAgentSkill() → packageAgentSkill(SKILL_VARIANT)
+  lib/gateway/cache-config-io.ts handlePackageAgentSkill() → packageAgentSkill(SKILL_VARIANT)
                                   → triggerDownload(dataUrl, filename)  (browser.downloads.download)
                                   → { ok: true } | { ok: false, error }
 ```

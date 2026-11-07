@@ -104,7 +104,7 @@ Note: this example is a subset of the current contract — `ProtocolMap` now car
 Then implement the storage reads and writes only in the background gateway:
 
 ```ts
-// lib/gateway.ts — illustrative of the worker-injection pattern; the live handler now
+// lib/gateway/search-core.ts — illustrative of the worker-injection pattern; the live handler now
 // reads all keys in one batch via `getProviderConfigSnapshot()` (lib/storage/snapshot.ts) rather
 // than this five-field `Promise.all`, but the boundary discipline is unchanged.
 export async function handleGetProviderConfig(): Promise<ProviderConfigReply> {

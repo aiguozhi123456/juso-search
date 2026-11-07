@@ -15,7 +15,7 @@ related_components:
   - "lib/aggregate/rerank-client.ts"
   - "lib/aggregate/types.ts"
   - "components/AggregateSearchManager.tsx"
-  - "lib/gateway.ts"
+  - "lib/gateway/aggregate.ts"
   - "wxt.config.ts"
 tags:
   - "aggregate-search"
@@ -60,7 +60,7 @@ const protocol = candidate.protocol === 'jev' ? 'jev' as const : undefined;
 
 旧存储、旧导出文件里没有这个键 → 读回来就是 cohere，**零迁移**。`rerankDocuments` 按它分发：`config.protocol === 'jev'` 走 jev 路径，否则 cohere。
 
-协议字段与 `model` 一样是**全写（full-write）语义**——`handleSetRerankConfig`（`lib/gateway.ts`）整份覆写配置，不携带 = 回到缺省。这直接推导出 clearApiKey 的契约：清除 key 是对已存配置的**重发**（带 `apiKey: ''`），重发必须携带快照里的 protocol，否则清 key 这一下会顺手把 jev 静默重置回 cohere：
+协议字段与 `model` 一样是**全写（full-write）语义**——`handleSetRerankConfig`（`lib/gateway/aggregate.ts`）整份覆写配置，不携带 = 回到缺省。这直接推导出 clearApiKey 的契约：清除 key 是对已存配置的**重发**（带 `apiKey: ''`），重发必须携带快照里的 protocol，否则清 key 这一下会顺手把 jev 静默重置回 cohere：
 
 ```ts
 // components/AggregateSearchManager.tsx clearApiKey()
@@ -101,7 +101,7 @@ const reply = await sendMessage('setRerankConfig', {
 
   字符串替换第二个参数若含 `$` 序列（`$&`、`$1`…）会被 replace 重解释；函数形态原样返回。
 - **排序用途不要用库里的 relevance preset**——它是带数字锚点的过滤型 prompt（判断「是否相关」的阈值筛选），排序分辨力差于 RERANK_INSTRUCTION。
-- **SystemOne 没有 `top_n`**。topN 截断保持在调用方 `applyRerankOrdering`（`lib/gateway.ts`），对两协议统一处理——不要在 jev 请求体里造这个参数。
+- **SystemOne 没有 `top_n`**。topN 截断保持在调用方 `applyRerankOrdering`（`lib/gateway/aggregate.ts`），对两协议统一处理——不要在 jev 请求体里造这个参数。
 - 响应收紧到 parse 分型（`validateJevAnswers`）：`answers` 键必须与 `doc_0..doc_N-1` 一一对应（越界键、缺失条目都算 parse）、每条 `type === 'noul'`、`noul` 是 [0,1] 内的有限数。
 
 ### ③ 分块上限 + `max_tokens_exceeded` 拆分重试 + 30s 超时

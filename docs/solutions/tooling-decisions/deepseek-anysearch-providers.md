@@ -62,7 +62,7 @@ differs from the earlier additions.
   adapter clamps to 10 and users cannot get more regardless of the stored setting.
 - The upstream anonymous tier (IP rate limits; a 402 auto-registration flow that returns
   generated credentials) was intentionally **not** wired in at v1: the gateway had a hard
-  keyMissing gate for every provider (`lib/gateway.ts` runProviderSearch). **Superseded
+  keyMissing gate for every provider (`lib/gateway/search-core.ts` runProviderSearch). **Superseded
   2026-10-25**: the per-provider "key optional" concept now exists
   (`keyOptional` + `isProviderUsable`), and AnySearch ships keyless — see
   `docs/solutions/architecture-patterns/keyless-free-tier-providers.md`. The anonymous 402

@@ -190,7 +190,7 @@ export default defineBackground(() => {
       listAggregates: handleListAgentAggregates,
       handleSearchAggregate: handleSearchAggregate,
       // search-site 与 engine-search 同门槛：子开关 off 落 ok:false（envelope），不代 agent 加载第三方页。
-      // 与 lib/gateway.ts 的聚合引擎成员门控共用同一 i18n 键，避免同条件两套文案。
+      // 与 lib/gateway/agent-sources.ts 的聚合引擎成员门控共用同一 i18n 键，避免同条件两套文案。
       handleSearchSite: async (request, signal, deadline) => {
         if (!(await getEngineSearchEnabled())) {
           return { ok: false, error: { kind: 'unknown' as const, message: t(MSG_AGENT_ENGINE_SEARCH_DISABLED) } };
