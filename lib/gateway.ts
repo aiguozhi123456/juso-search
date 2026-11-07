@@ -1,34 +1,23 @@
 import type { ProviderId } from './providers/types';
-import type { AggregateSearchReply, SearchReply } from './messaging';
 import type { SourceId } from './sources';
 import type { GroupConfig } from './source-groups';
-import { buildSiteInstanceUrl, isSiteInstanceId, type SiteInstanceDefinition, type SiteInstanceEngineId, type SiteInstanceId, type SiteInstanceOptions } from './site-instances';
+import { isSiteInstanceId, type SiteInstanceDefinition, type SiteInstanceEngineId, type SiteInstanceId, type SiteInstanceOptions } from './site-instances';
 import { isCustomEngineId, type CustomEngineDefinition, type CustomEngineId } from './custom-engines';
 import { isProviderInstanceId, PROVIDERS_WITH_INSTANCE_OPTIONS, type ProviderInstance, type ProviderInstanceId } from './provider-instances';
-import { resolveAggregateEligibility, extractorCapableEngineIds } from './aggregate/eligibility';
 import { getAdapter } from './providers/registry';
-import { allProviders } from './providers/registry';
-import { allEngines, matchEngineByUrl } from './engines/registry';
-import { runEngineSearch } from './engine-search';
 import { isRegisteredAiEngineId } from './ai-engines/registry';
 // 下载文件名守卫子系统（纯移动拆分）：triggerDownload 供本文件导出/打包 handler 使用；
 // installDownloadFilenameGuard 原样 re-export，background.ts 等消费方零改动。
 import { triggerDownload } from './download-filename-guard';
 export { installDownloadFilenameGuard } from './download-filename-guard';
-import type { AgentInstance, AgentListAggregatesReply, AgentListEnginesReply, AgentListProvidersReply, AgentListSitesReply, AgentSearchAggregateRequest, AgentSearchInstanceRequest, AgentSearchSiteRequest, AgentSiteSearchReply } from './agent-bridge';
 import {
   clearKey,
   clearProviderMaxResults,
   clearSearchCache,
   deleteCachedSearch,
-  getAggregateInstances,
   getCachedSearchEntry,
-  getConfiguredProviderIds,
   getProviderInstances,
-  getRerankConfig,
   getSearchCacheSummaries,
-  getSiteInstanceDefinitions,
-  getEngineSearchEnabled,
   getSourceHidden,
   selectActiveSourceId,
   setKey,
@@ -50,171 +39,26 @@ import {
   deleteProviderInstance,
   ensureDefaultInstance,
 } from './storage';
-import { t, MSG } from './i18n';
+import { t } from './i18n';
 import type { SearchCacheEntry, SearchCacheSummary } from './search-cache';
 import { buildExportPayload, parseImportPayload, previewImport, mergeImport, type ConfigExport, type ImportReport } from './config-io';
 import { packageAgentSkill } from './agent-skill-packager';
 import { SKILL_VARIANT } from './skill-variant';
 import { errorMessage, getSchemaReady } from './gateway/shared';
-import { resolveInstance, runProviderSearch, toSearchError } from './gateway/search-core';
-import { handleAggregateSearch } from './gateway/aggregate';
 
 // getSchemaReady 已迁至 lib/gateway/shared.ts（懒加载 memoization 注释随迁）；
 // 此处命名 re-export 保持 barrel 公共面不变（KTD3：shared 只放 getSchemaReady）。
 export { getSchemaReady } from './gateway/shared';
 
 // 搜索核心已迁至 lib/gateway/search-core.ts；4 个公共名以命名 re-export 保持 barrel 面
-// 不变（KTD3），其余（runProviderSearch/toSearchError）经上方
-// intra-directory import 供本文件剩余 agent 代码取用。
+// 不变（KTD3）。
 export { handleSearch, handleTestKey, handleGetProviderConfig, resolveInstance } from './gateway/search-core';
 
 // 聚合域已迁至 lib/gateway/aggregate.ts；全部导出皆公共，barrel 用 export *（KTD3）。
 export * from './gateway/aggregate';
 
-/** Agent bridge 的脱敏 provider 清单：只公开能力、是否已配置与是否有实例，绝不返回 key。 */
-export async function handleListAgentProviders(): Promise<AgentListProvidersReply> {
-  await getSchemaReady();
-  const [instances, configured] = await Promise.all([getProviderInstances(), getConfiguredProviderIds()]);
-  const providersWithInstances = new Set(instances.map((i) => i.baseProviderId));
-  return {
-    providers: allProviders().map((provider) => ({
-      id: provider.id,
-      supportsAnswer: provider.supportsAnswer,
-      configured: configured.includes(provider.id),
-      ...(providersWithInstances.has(provider.id) ? { hasInstances: true } : {}),
-    })),
-  };
-}
-
-/** Agent bridge 的 engine 清单（脱敏）：只公开 id，供 agent 在调用 engine-search 前发现可用 engine。 */
-export async function handleListAgentEngines(): Promise<AgentListEnginesReply> {
-  await getSchemaReady();
-  return { engines: allEngines().map((engine) => ({ id: engine.id })) };
-}
-
-/** Agent bridge v2：实例清单（脱敏，绝不返回 key）。实例无描述字段，Phase 1 label = name、description = ''。 */
-export async function handleListAgentInstances(): Promise<{ instances: AgentInstance[] }> {
-  await getSchemaReady();
-  const [instances, configured] = await Promise.all([getProviderInstances(), getConfiguredProviderIds()]);
-  const configuredSet = new Set(configured);
-  return {
-    instances: instances.map((instance) => ({
-      id: instance.id,
-      providerId: instance.baseProviderId,
-      label: instance.name,
-      description: '',
-      configured: configuredSet.has(instance.baseProviderId),
-    })),
-  };
-}
-
-/** Agent bridge v2：按实例 id 解析并搜索（注入该实例的 per-instance options）。 */
-export async function handleSearchInstance(request: AgentSearchInstanceRequest, signal?: AbortSignal): Promise<SearchReply> {
-  await getSchemaReady();
-  try {
-    const query = request.query.trim();
-    const resolution = await resolveInstance(request.instanceId);
-    if (!resolution) {
-      return { ok: false, error: { kind: 'keyMissing', message: t(MSG.error_no_provider_key) } };
-    }
-    const reply = await runProviderSearch(query, resolution, request.forceRefresh, signal);
-    return reply;
-  } catch (e) {
-    return toSearchError(e);
-  }
-}
-
-// === Agent bridge v2：站点实例 / 聚合实例（additive，不动既有 6 action 契约）===
-
-// i18n 占位键名（同上方聚合占位键先例；词条落 lib/i18n.ts + _locales/{zh_CN,en}/messages.json）。
-const MSG_AGENT_SITE_INSTANCE_UNKNOWN = 'error_site_instance_unknown';
-// export 供 background.ts 的 agentBridgeClaim search-site 包装复用同一 i18n 键。
-export const MSG_AGENT_ENGINE_SEARCH_DISABLED = 'error_agent_engine_search_disabled';
-
-/** Agent bridge 的站点实例清单（脱敏）：id/名称/backing engine/目标站，无任何密钥。 */
-export async function handleListAgentSites(): Promise<AgentListSitesReply> {
-  await getSchemaReady();
-  const definitions = await getSiteInstanceDefinitions();
-  return {
-    sites: definitions.map((definition) => ({
-      id: definition.id,
-      label: definition.name,
-      engineId: definition.engineId,
-      target: definition.target,
-      description: '',
-    })),
-  };
-}
-
-/** Agent bridge 的聚合实例清单：members/topN 为非敏感定义数据；eligible 与 handleAggregateSearch 同源判定。 */
-export async function handleListAgentAggregates(): Promise<AgentListAggregatesReply> {
-  await getSchemaReady();
-  const [instances, configured, providerInstances, rerankConfig] = await Promise.all([
-    getAggregateInstances(),
-    getConfiguredProviderIds(),
-    getProviderInstances(),
-    getRerankConfig(),
-  ]);
-  const eligibilityContext = { configuredProviderIds: configured, providerInstances, rerankConfig };
-  return {
-    aggregates: instances.map((instance) => ({
-      id: instance.id,
-      label: instance.name,
-      eligible: resolveAggregateEligibility(instance, eligibilityContext).eligible,
-      topN: instance.topN,
-      members: instance.members,
-    })),
-  };
-}
-
-/** Agent bridge v2：站点实例搜索（构造站内 SERP URL → 临时 tab → backing engine 抽取）。
- *  reply 为 SearchReply 式 envelope：未知/已删 id、URL 构造失败统一 ok:false（search-instance 先例）；
- *  子开关 off 的折入在 background.ts 包装层（engine-search 先例）。 */
-export async function handleSearchSiteInstance(request: AgentSearchSiteRequest, signal?: AbortSignal, innerBudgetMs?: number): Promise<AgentSiteSearchReply> {
-  await getSchemaReady();
-  try {
-    const query = request.query.trim();
-    const definition = (await getSiteInstanceDefinitions()).find((candidate) => candidate.id === request.siteId);
-    if (!definition) {
-      return { ok: false, error: { kind: 'unknown', message: t(MSG_AGENT_SITE_INSTANCE_UNKNOWN) } };
-    }
-    const serpUrl = buildSiteInstanceUrl(definition, query);
-    if (!serpUrl) {
-      return { ok: false, error: { kind: 'unknown', message: t(MSG_AGENT_SITE_INSTANCE_UNKNOWN) } };
-    }
-    // URL↔请求匹配文本直接取自构造出的 URL 本身（matchEngineByUrl 覆盖 zhannei surface）：
-    // 与内容脚本的识别单一来源，构造模式变化时无需双处维护。
-    const matchQuery = matchEngineByUrl(serpUrl)?.extractQuery(serpUrl) ?? query;
-    const result = await runEngineSearch(
-      { query, engineId: definition.engineId, serpUrl, matchQuery, ...(request.maxResults === undefined ? {} : { maxResults: request.maxResults }) },
-      signal,
-      { tabs: browser.tabs, ...(innerBudgetMs === undefined ? {} : { completeTimeoutMs: innerBudgetMs }) },
-    );
-    if (!('results' in result)) {
-      // 抽取错误分型原样透传为 message（challenge/timeout/…），kind 归 'providerError'（引擎页侧失败，非 id/配置问题）。
-      return { ok: false, error: { kind: 'providerError', message: result.error } };
-    }
-    return { ok: true, response: { query, engine: definition.engineId, results: result.results }, cache: { hit: false } };
-  } catch (e) {
-    return { ok: false, error: { kind: 'unknown', message: errorMessage(e) } };
-  }
-}
-
-/** Agent bridge v2：聚合搜索。门控（additive 决策，与 runEngineAggregateMember 的用户 UI 豁免互补）：
- *  聚合含 extractor-capable 引擎成员时代 agent 打开第三方页 → 需 engine-search 子开关；纯 provider/
- *  实例成员聚合不受该子开关约束。判定与决策记录：docs/solutions/architecture-patterns/
- *  agent-aggregate-engine-member-gating.md。 */
-export async function handleSearchAggregate(request: AgentSearchAggregateRequest, signal?: AbortSignal): Promise<AggregateSearchReply> {
-  await getSchemaReady();
-  const instance = (await getAggregateInstances()).find((candidate) => candidate.id === request.aggregateId);
-  if (instance && extractorCapableEngineIds().some((engineId) => instance.members.includes(engineId)) && !(await getEngineSearchEnabled())) {
-    return { ok: false, error: { kind: 'unknown', message: t(MSG_AGENT_ENGINE_SEARCH_DISABLED) } };
-  }
-  return handleAggregateSearch(
-    { instanceId: request.aggregateId, query: request.query, ...(request.forceRefresh === undefined ? {} : { forceRefresh: request.forceRefresh }) },
-    signal,
-  );
-}
+// agent 桥接域已迁至 lib/gateway/agent-sources.ts；全部导出皆公共，barrel 用 export *（KTD3）。
+export * from './gateway/agent-sources';
 
 export async function handleSaveProviderKey(providerId: ProviderId, key: string): Promise<void> {
   await getSchemaReady();
