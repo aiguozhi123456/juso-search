@@ -1,35 +1,17 @@
-// 下载文件名守卫子系统（纯移动拆分）：triggerDownload 供本文件导出/打包 handler 使用；
-// installDownloadFilenameGuard 原样 re-export，background.ts 等消费方零改动。
-import { triggerDownload } from './download-filename-guard';
-export { installDownloadFilenameGuard } from './download-filename-guard';
+// cache 与 config-IO 域（自 lib/gateway.ts 整体移出，行为零变化）：
+// 搜索缓存四 handler（summaries / entry / delete / clear）与配置导出、Agent Skill 打包、导入预览、导入——8 个 handler 全部公共导出，buildExportFilename 模块私有（KTD3：barrel 用 export *）。
+import { triggerDownload } from '../download-filename-guard';
 import {
   clearSearchCache,
   deleteCachedSearch,
   getCachedSearchEntry,
   getSearchCacheSummaries,
-} from './storage';
-import type { SearchCacheEntry, SearchCacheSummary } from './search-cache';
-import { buildExportPayload, parseImportPayload, previewImport, mergeImport, type ConfigExport, type ImportReport } from './config-io';
-import { packageAgentSkill } from './agent-skill-packager';
-import { SKILL_VARIANT } from './skill-variant';
-import { errorMessage, getSchemaReady } from './gateway/shared';
-
-// getSchemaReady 已迁至 lib/gateway/shared.ts（懒加载 memoization 注释随迁）；
-// 此处命名 re-export 保持 barrel 公共面不变（KTD3：shared 只放 getSchemaReady）。
-export { getSchemaReady } from './gateway/shared';
-
-// 搜索核心已迁至 lib/gateway/search-core.ts；4 个公共名以命名 re-export 保持 barrel 面
-// 不变（KTD3）。
-export { handleSearch, handleTestKey, handleGetProviderConfig, resolveInstance } from './gateway/search-core';
-
-// 聚合域已迁至 lib/gateway/aggregate.ts；全部导出皆公共，barrel 用 export *（KTD3）。
-export * from './gateway/aggregate';
-
-// agent 桥接域已迁至 lib/gateway/agent-sources.ts；全部导出皆公共，barrel 用 export *（KTD3）。
-export * from './gateway/agent-sources';
-
-// key 与实体 CRUD + prefs 域已迁至 lib/gateway/entity-crud.ts；全部导出皆公共，barrel 用 export *（KTD3）。
-export * from './gateway/entity-crud';
+} from '../storage';
+import type { SearchCacheEntry, SearchCacheSummary } from '../search-cache';
+import { buildExportPayload, parseImportPayload, previewImport, mergeImport, type ConfigExport, type ImportReport } from '../config-io';
+import { packageAgentSkill } from '../agent-skill-packager';
+import { SKILL_VARIANT } from '../skill-variant';
+import { errorMessage, getSchemaReady } from './shared';
 
 export async function handleGetSearchCacheSummaries(): Promise<SearchCacheSummary[]> {
   await getSchemaReady();
