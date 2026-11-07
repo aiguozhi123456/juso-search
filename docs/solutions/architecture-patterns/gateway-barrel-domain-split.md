@@ -1,6 +1,7 @@
 ---
 title: "Splitting lib/gateway.ts into a domain directory behind an index.ts barrel — barrel geometry is part of the pattern, not an implementation detail"
 date: 2026-11-07
+last_updated: 2026-11-07
 category: architecture-patterns
 module: lib/gateway
 problem_type: architecture_pattern
@@ -136,6 +137,8 @@ background.ts 与全部测试原本就统一走 `@/lib/gateway`，拆分 diff �
 
 另有一条前置：**上一轮"不值得拆"的判定必须按当前文件重验**。判定带日期戳——前提（如"每个 handler 都是几行委托"）被后续功能推翻时，旧结论作废。
 
+再一条边界提醒：**文件级红线保护的是文件，不是 agent 面**。agent 入口 handler 天然可以住在 key 合法的模块里（`handleSearch` 是 agent 桥接面的一部分，合法居于读 key 的 search-core.ts）——把 agent 面扩到 `agent-sources.ts` 之外的新模块时，R8 红线的 `files:` 作用域要跟着重审，别默认"守卫在守护就等于面被守护"。
+
 不适用：
 
 - **真正的薄委托层**——逐簇核对后确实每一项都是几行委托、无专属 helper、无域簇可辨（核对动作不能省，旧结论不能复用）；
@@ -189,6 +192,7 @@ it('exposes exactly the 53 runtime exports (alphabetical snapshot)', () => {
 - **导出面快照测试**（`tests/gateway-surface.test.ts`）：字母序锁定全部 53 项运行时导出 + `toHaveLength(53)`，注释写明"零类型导出、计数口径"；另有一条 fs 文本扫描断言四个 `export *` 域模块的顶层导出不得与 barrel 五个命名 re-export 同名（同名会被具名静默遮蔽，键快照看不见）。
 - **lint 规则有效性测试**（`tests/eslint-gateway-boundary.test.ts`）：四探针锁守卫块接线，防配置改动静默失效。
 - **`no-restricted-imports` + `no-restricted-syntax` 兜底**（`eslint.config.mjs`）：静态深层导入与动态 `import()` / `require()` 都报 error，message 写明"稳定公共 API 面"理由；页面块与 agent-sources 块重铺全部既有模式。
+- **`no-restricted-imports` 的 group 模式走 gitignore 语义，不是 minimatch**（评审轮实证教训）：模式匹配用的是 `ignore` 包——字面量 `'../gateway/*'` 只命中恰好一层的相对导入，`'../../gateway/x'` 直接漏过；深度容忍要靠 `'**/gateway/*'`（本仓库最终形态），且它不命中 barrel 内部说明符（`'./search-core'` 无 `gateway/` 段）。给守卫加模式时用真实 ESLint 探针双向验证（绕过方向 + 误伤方向），不要凭 glob 直觉。
 - **barrel 几何检查**：新拆分的 barrel 必须是目录 `index.ts`——文件形 barrel 的 re-export 说明符会自撞 `no-restricted-imports`。
 - **拆分类重构的固定检查项**（storage 先例清单原样适用）：防护注释逐字迁移作为验收项（KTD6）；跨域接缝调和审计（cacheKeyId 线程、单 `let`、导出面逐键对账）；grep 旧路径清理文档与注释引用；确认新目录已被 git 跟踪；全量 `npm run typecheck` + `npm run lint` + `npm test` 对账。
 
