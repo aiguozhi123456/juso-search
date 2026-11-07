@@ -8,6 +8,7 @@
 
 import { ESLint } from 'eslint';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { KEY_FACE_SYMBOLS } from '../eslint.config.mjs';
 
 // 仓库测试一律以仓库根为 cwd 跑（npm test / npx vitest run），eslint.config.mjs 在根下解析。
 const eslint = new ESLint({ overrideConfigFile: 'eslint.config.mjs' });
@@ -18,17 +19,8 @@ beforeAll(async () => {
   await eslint.lintText('', { filePath: 'components/__probe.tsx' });
 }, 60_000);
 
-/** 页面侧禁止的 lib/storage barrel 红线符号（明文 key 面）。 */
-const REDLINE_SYMBOLS = [
-  'getKey',
-  'setKey',
-  'clearKey',
-  'KEYS_KEY',
-  'RERANK_CONFIG_KEY',
-  'getRerankConfig',
-  'setRerankConfig',
-  'buildAggregateProjection',
-];
+/** 页面侧禁止的 lib/storage barrel 红线符号（明文 key 面）——与配置块同源单引（eslint.config.mjs 的 KEY_FACE_SYMBOLS）。 */
+const REDLINE_SYMBOLS = [...KEY_FACE_SYMBOLS];
 
 /** 只跑本测试关心的两条规则，滤掉 no-unused-vars 等探针源码噪音。 */
 async function lintBoundaryRules(filePath: string, code: string): Promise<string[]> {
