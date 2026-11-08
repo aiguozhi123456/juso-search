@@ -1,4 +1,4 @@
-import { useSlidingIndicator } from '@/components/useSlidingIndicator';
+import { useSlidingIndicator } from '@/components/shared/useSlidingIndicator';
 import { t, MSG } from '@/lib/i18n';
 
 const OPTIONS = [

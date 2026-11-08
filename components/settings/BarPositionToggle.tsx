@@ -1,7 +1,7 @@
 import { useBarPosition, type BarPositionPref } from '@/lib/useBarPosition';
-import { useSlidingIndicator } from '@/components/useSlidingIndicator';
+import { useSlidingIndicator } from '@/components/shared/useSlidingIndicator';
 import { t, MSG } from '@/lib/i18n';
-import { MonitorIcon } from '@/components/icons';
+import { MonitorIcon } from '@/components/shared/icons';
 
 /** 顶栏位图标：圆角框 + 顶部填充条。 */
 function TopIcon({ size = 16 }: { size?: number }) {

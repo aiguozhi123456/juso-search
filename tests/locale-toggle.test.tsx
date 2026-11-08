@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import { LocaleToggle } from '@/components/LocaleToggle';
+import { LocaleToggle } from '@/components/shared/LocaleToggle';
 
 // 组件接线单测：useLocale 由 storage 测试覆盖，这里验 click→setPref、active 类、aria-pressed。
 const setPref = vi.fn();

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import { BarPositionToggle } from '@/components/BarPositionToggle';
+import { BarPositionToggle } from '@/components/settings/BarPositionToggle';
 
 // 组件接线单测：mirror tests/style-toggle.test.tsx。
 // useBarPosition 由 bar-position.test.tsx 覆盖；此处只验 click→setPref、OPTIONS 顺序、active 类、aria-pressed。

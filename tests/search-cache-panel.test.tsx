@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import { SearchCachePanel } from '@/components/SearchCachePanel';
+import { SearchCachePanel } from '@/components/search/SearchCachePanel';
 import { sendMessage } from '@/lib/messaging';
 
 vi.mock('@/lib/messaging', () => ({ sendMessage: vi.fn() }));

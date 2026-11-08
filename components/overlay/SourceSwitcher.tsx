@@ -4,7 +4,7 @@ import { resolveIconUrl, sourceLabel } from '@/lib/sources';
 import type { GroupConfig } from '@/lib/source-groups';
 import { projectLayout, defaultGroupConfig, groupLabelText, resolveEffectiveLayout } from '@/lib/source-groups';
 import { scrollChildToCenter } from '@/lib/scroll-child-to-center';
-import { useSlidingIndicator } from '@/components/useSlidingIndicator';
+import { useSlidingIndicator } from '@/components/shared/useSlidingIndicator';
 import { t, MSG } from '@/lib/i18n';
 
 interface Props {

@@ -14,7 +14,7 @@ import {
   resolveGroupId,
 } from '@/lib/source-groups';
 import { sendMessage } from '@/lib/messaging';
-import { ChevronDownIcon, ChevronUpIcon, GripIcon, PlusIcon } from '@/components/icons';
+import { ChevronDownIcon, ChevronUpIcon, GripIcon, PlusIcon } from '@/components/shared/icons';
 import { t, MSG } from '@/lib/i18n';
 
 interface Props {

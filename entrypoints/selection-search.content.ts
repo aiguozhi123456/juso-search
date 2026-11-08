@@ -1,6 +1,6 @@
 // 划词搜索 content script：选中文本后显示搜索弹窗。
 //
-// 弹窗结构（详见 components/SelectionSearchPopup.tsx）：
+// 弹窗结构（详见 components/overlay/SelectionSearchPopup.tsx）：
 //   主 chip（固定源，点击即搜） + 展开按钮（hover/click 出分组源列表）
 //
 // 生命周期：
@@ -32,7 +32,7 @@ import { SERP_CONTENT_MATCH_PATTERNS } from '@/lib/engines/scopes';
 import type { GroupConfig } from '@/lib/source-groups';
 import { computePosition } from '@/lib/selection-search-position';
 import { createInsidePointerGuard } from '@/lib/selection-search-dismiss';
-import { SelectionSearchPopup } from '@/components/SelectionSearchPopup';
+import { SelectionSearchPopup } from '@/components/overlay/SelectionSearchPopup';
 import { selectionSearchStyles } from '@/entrypoints/shared/selection-search-styles';
 
 interface PopupState {

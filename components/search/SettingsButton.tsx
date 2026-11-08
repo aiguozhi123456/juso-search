@@ -1,5 +1,5 @@
 import { t, MSG } from '@/lib/i18n';
-import { SettingsIcon } from './icons';
+import { SettingsIcon } from '../shared/icons';
 
 interface SettingsButtonProps {
   onClick: () => void;

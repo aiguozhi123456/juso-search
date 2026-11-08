@@ -6,7 +6,7 @@ import { allProviders } from '@/lib/providers/registry';
 import { t, MSG } from '@/lib/i18n';
 import { useSearchCache } from '@/lib/useSearchCache';
 import { relativeTime } from './relativeTime';
-import { CloseIcon, TrashIcon } from './icons';
+import { CloseIcon, TrashIcon } from '../shared/icons';
 
 interface Props {
   open: boolean;

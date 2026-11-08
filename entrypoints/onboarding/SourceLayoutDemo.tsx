@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { allSources, resolveIconUrl, sourceLabel, type SearchSource } from '@/lib/sources';
 import { getCurrentLocale, t, MSG } from '@/lib/i18n';
-import { ChevronDownIcon, ChevronUpIcon, GripIcon, PlusIcon } from '@/components/icons';
+import { ChevronDownIcon, ChevronUpIcon, GripIcon, PlusIcon } from '@/components/shared/icons';
 import { CursorGlyph } from './CursorRipple';
 
 // 开箱演示的两枚分组与成员 id：与开箱快切栏一致——「API 搜索」（providers）与

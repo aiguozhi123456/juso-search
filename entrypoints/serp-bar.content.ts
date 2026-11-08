@@ -8,7 +8,7 @@ import type { SearchEngine } from '@/lib/engines/types';
 import type { SearchSource, SourceId } from '@/lib/sources';
 import type { GroupConfig } from '@/lib/source-groups';
 import { defaultGroupConfig } from '@/lib/source-groups';
-import { SourceSwitcher } from '@/components/SourceSwitcher';
+import { SourceSwitcher } from '@/components/overlay/SourceSwitcher';
 import { matchEngineByUrl, anchorsFor } from '@/lib/engines/registry';
 import type { AnchorStrategy } from '@/lib/engines/types';
 import {

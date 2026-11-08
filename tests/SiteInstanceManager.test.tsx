@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
-import { SiteInstanceManager } from '@/components/SiteInstanceManager';
+import { SiteInstanceManager } from '@/components/settings/SiteInstanceManager';
 import { sendMessage } from '@/lib/messaging';
 import type { SiteInstanceDefinition } from '@/lib/site-instances';
 

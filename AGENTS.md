@@ -28,7 +28,7 @@ WXT + React + TypeScript，Chrome/Firefox MV3（`wxt.config.ts` 按 browser 分�
 - `lib/site-instances.ts`、`lib/custom-engines.ts` — 站点实例（site instance：同站多实例，per-instance 构造模式 baidu zhannei / bing q1 / `site:` 前缀 + zhannei 筛选；存储键经 schema 迁移为 `siteInstances`，导入兼容旧字段名）、自定义引擎（`%s` URL 模板）
 - `lib/gateway/`（index.ts barrel + 域子模块 search-core/shared/aggregate/agent-sources/entity-crud/cache-config-io）— worker 处理器（key 仅 worker 读，消费者一律经 barrel 导入）；`lib/messaging.ts`（@webext-core/messaging，ok/error 判别联合）
 - `lib/storage/`（域子模块 + barrel）、`lib/config-io.ts`、`lib/schema.ts` — `chrome.storage.local` BYOK（key 读函数按约定仅 worker 调用）、配置导入导出、schema 迁移
-- `entrypoints/search` + `entrypoints/options` — 两个 UI；`components/` 复用组件
+- `entrypoints/search` + `entrypoints/options` — 两个 UI；`components/` 复用组件，按宿主分子目录（`search/` 搜索页、`settings/` 设置页、`overlay/` 第三方页浮层、`shared/` 跨宿主复用；平铺直导入，无 barrel）
 - `public/agent-skill/` — Agent Skill 模板源（`SKILL.md` + `scripts/juso_search.py` + `scripts/juso_bridge.py`）；`scripts/gen_skills.py` 渲染 prod/dev 发布目录 + MCP vendor 副本，drift 测试锁四处 `juso_bridge.py` 字节相等
 - `mcp-server/` — 独立 pip 包 `juso-search`（[PyPI](https://pypi.org/project/juso-search/)），把 Agent Bridge 的 10 个 action 暴露为 MCP 工具（stdio），供 MCP 原生客户端调用；与 CLI skill 共享 `juso_bridge` 单源模块
 - `lib/agent-skill-packager.ts` — worker 端 skill zip 打包（多文件：`SKILL.md` + `scripts/` + `reference/`）

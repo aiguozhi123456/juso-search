@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor, within, act } from '@testing-library/react';
 import App from '@/entrypoints/search/App';
-import { AggregateResultView } from '@/components/AggregateResultView';
+import { AggregateResultView } from '@/components/search/AggregateResultView';
 import { sendMessage } from '@/lib/messaging';
 import type { AggregateInstanceId, AggregateSearchResponse } from '@/lib/aggregate/types';
 

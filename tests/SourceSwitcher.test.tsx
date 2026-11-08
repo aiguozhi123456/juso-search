@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
-import { SourceSwitcher } from '@/components/SourceSwitcher';
+import { SourceSwitcher } from '@/components/overlay/SourceSwitcher';
 import type { SearchSource } from '@/lib/sources';
 import type { ProviderId } from '@/lib/providers/types';
 import type { EngineId } from '@/lib/engines/types';

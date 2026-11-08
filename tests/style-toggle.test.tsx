@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import { StyleToggle } from '@/components/StyleToggle';
+import { StyleToggle } from '@/components/settings/StyleToggle';
 
 // 组件接线单测：mirror tests/theme-toggle.test.tsx。
 // useStyle 由 style.test.tsx 覆盖；此处只验 click→setPref、OPTIONS 顺序、active 类、aria-pressed。

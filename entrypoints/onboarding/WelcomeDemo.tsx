@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { allSources, resolveIconUrl } from '@/lib/sources';
 import { DEFAULT_GROUPS, groupLabelText } from '@/lib/source-groups';
 import { getCurrentLocale, t, MSG } from '@/lib/i18n';
-import { BrandMark, SearchIcon } from '@/components/icons';
+import { BrandMark, SearchIcon } from '@/components/shared/icons';
 import { DemoCursor } from './CursorRipple';
 
 // 欢迎页示意：结构与样式直接建在搜索页真实类上（search/styles.css，main.tsx

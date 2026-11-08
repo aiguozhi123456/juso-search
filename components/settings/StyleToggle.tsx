@@ -1,5 +1,5 @@
 import { useStyle, type StylePref } from '@/lib/useStyle';
-import { useSlidingIndicator } from '@/components/useSlidingIndicator';
+import { useSlidingIndicator } from '@/components/shared/useSlidingIndicator';
 import { t, MSG } from '@/lib/i18n';
 
 const OPTIONS: { value: StylePref; labelKey: keyof typeof MSG }[] = [

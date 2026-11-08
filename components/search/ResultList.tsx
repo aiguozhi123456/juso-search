@@ -2,7 +2,7 @@ import type { NormalizedResult } from '@/lib/providers/types';
 import type { SourceId } from '@/lib/sources';
 import { ResultCard } from './ResultCard';
 import { t, MSG } from '@/lib/i18n';
-import { BrandMark } from './icons';
+import { BrandMark } from '../shared/icons';
 
 /** 结果条目的来源徽标（聚合视图 R5：多源多徽标；favicon + label）。 */
 export interface ResultSourceBadge {

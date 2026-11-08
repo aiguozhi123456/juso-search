@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import { ConfigExportImport } from '@/components/ConfigExportImport';
+import { ConfigExportImport } from '@/components/settings/ConfigExportImport';
 import { sendMessage } from '@/lib/messaging';
 
 vi.mock('@/lib/messaging', () => ({ sendMessage: vi.fn() }));

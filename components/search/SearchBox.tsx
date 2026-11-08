@@ -1,6 +1,6 @@
 import type { FormEvent } from 'react';
 import { t, MSG } from '@/lib/i18n';
-import { SearchIcon, StopIcon } from './icons';
+import { SearchIcon, StopIcon } from '../shared/icons';
 
 interface Props {
   value: string;

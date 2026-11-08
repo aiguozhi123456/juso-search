@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
-import { AggregateSearchManager } from '@/components/AggregateSearchManager';
+import { AggregateSearchManager } from '@/components/settings/AggregateSearchManager';
 import { sendMessage } from '@/lib/messaging';
 import type { AggregateConfigSnapshot, AggregateInstanceId } from '@/lib/aggregate/types';
 import type { ProviderInstance } from '@/lib/provider-instances';

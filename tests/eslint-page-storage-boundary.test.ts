@@ -81,7 +81,7 @@ describe('页面信任域边界（lib/storage 红线符号 lint 强制）', () =
 
   it('页面常用 prefs / 常量放行', async () => {
     const messages = await lintBoundaryRules(
-      'components/KeyInput.tsx',
+      'components/settings/KeyInput.tsx',
       "import { MAX_RESULTS_MAX, MAX_RESULTS_MIN, getStylePref } from '@/lib/storage';",
     );
     expect(messages).toEqual([]);

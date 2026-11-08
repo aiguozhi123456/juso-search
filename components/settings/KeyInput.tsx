@@ -4,7 +4,7 @@ import { useRef, useState } from 'react';
 import { sendMessage } from '@/lib/messaging';
 import { MAX_RESULTS_MAX, MAX_RESULTS_MIN } from '@/lib/storage';
 import { t, MSG } from '@/lib/i18n';
-import { MinusIcon, PlusIcon, TrashIcon } from './icons';
+import { MinusIcon, PlusIcon, TrashIcon } from '../shared/icons';
 
 type Status = { kind: 'idle' | 'saving' | 'testing' | 'deleting' | 'ok' | 'fail'; message: string };
 type MaxStatus = { kind: 'idle' | 'saving' | 'ok' | 'fail'; message: string };

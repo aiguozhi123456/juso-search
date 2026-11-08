@@ -18,7 +18,7 @@ import { isProviderInstanceId, type ProviderInstance } from '@/lib/provider-inst
 import { validateRerankEndpoint } from '@/lib/aggregate/rerank-client';
 import { sendMessage } from '@/lib/messaging';
 import { t, MSG } from '@/lib/i18n';
-import { MinusIcon, PlusIcon } from './icons';
+import { MinusIcon, PlusIcon } from '../shared/icons';
 
 /**
  * 聚合搜索与重排配置面（aggregate-search-rerank plan R12 全量契约）。

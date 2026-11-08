@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import { ThemeToggle } from '@/components/ThemeToggle';
+import { ThemeToggle } from '@/components/shared/ThemeToggle';
 
 // 组件接线单测：hook 由 theme.test.tsx 覆盖，这里只验 click→setPref/opt.value、active 类、aria-pressed。
 const setPref = vi.fn();

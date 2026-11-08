@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import type { ComponentProps } from 'react';
-import { SelectionSearchPopup } from '@/components/SelectionSearchPopup';
+import { SelectionSearchPopup } from '@/components/overlay/SelectionSearchPopup';
 import type { SearchSource } from '@/lib/sources';
 import type { ProviderId } from '@/lib/providers/types';
 import type { EngineId } from '@/lib/engines/types';

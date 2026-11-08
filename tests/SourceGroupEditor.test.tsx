@@ -4,7 +4,7 @@ import type { EngineId } from '@/lib/engines/types';
 import type { ProviderId } from '@/lib/providers/types';
 import type { SearchSource } from '@/lib/sources';
 import { sourceLabel } from '@/lib/sources';
-import { SourceGroupEditor } from '@/components/SourceGroupEditor';
+import { SourceGroupEditor } from '@/components/settings/SourceGroupEditor';
 import { defaultGroupConfig, DEFAULT_GROUPS, type GroupConfig } from '@/lib/source-groups';
 import { sendMessage } from '@/lib/messaging';
 import { t, MSG } from '@/lib/i18n';
