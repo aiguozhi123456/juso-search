@@ -1,0 +1,7 @@
+schema_version: 1
+lease:
+  writer: "sweep-opencode-20261109-r1"
+  timestamp: "2026-11-08T17:59:20.719771+00:00"
+  ttl_minutes: 60
+sources: {}
+items: {}
