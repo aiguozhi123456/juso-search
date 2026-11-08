@@ -7,6 +7,7 @@ dist/
 .zcode/
 .opencode/
 .video_agent/
+.compound-engineering/config.local.yaml
 
 # env / secrets — 永不提交
 .env

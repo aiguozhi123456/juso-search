@@ -1,7 +1,13 @@
 schema_version: 1
-lease:
-  writer: "sweep-opencode-20261109-r1"
-  timestamp: "2026-11-08T17:59:20.719771+00:00"
-  ttl_minutes: 60
 sources: {}
 items: {}
+last_run:
+  timestamp: "2026-11-08T18:01:49Z"
+  outcome: "completed"
+  writer: "sweep-opencode-20261109-r1"
+  counts:
+    gh-issues:
+      acked: 0
+      closed: 0
+      deferred: 0
+      new: 0
