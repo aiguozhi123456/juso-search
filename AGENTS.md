@@ -35,13 +35,18 @@ WXT + React + TypeScript，Chrome/Firefox MV3（`wxt.config.ts` 按 browser 分�
 
 ## 安全
 
-API key 为 BYOK，仅存 `chrome.storage.local`，仅由 background worker 读取。绝不提交 key；页面代码绝不读已存明文 key，也不读取 `providerKeys` map；需要配置状态时通过 worker message 返回脱敏状态（如已配置 provider id 列表）。
+密钥纪律（BYOK、worker-only 读取、页面零密钥、脱敏投影）完整规则见 `CODING_STANDARDS.md`「安全」。
 
 ## 测试
 
-Vitest + jsdom。适配器 mock `fetch`（REST）/ MCP 端点（stepfun-plan），storage 用内存版 `browser.storage.local`。组件测试 mock `@/lib/messaging` 与 `@/lib/storage`。
+Vitest + jsdom。测试 mock 约定见 `CODING_STANDARDS.md`「框架用法与测试约定」。
 
 Python 测试（`npm run test:python`）覆盖 skill CLI、`juso_bridge` 单源与 drift 锁；MCP server 测试（`npm run test:mcp`，pytest）覆盖配置解析/退出码、工具 schema、dual-era 握手（真实子进程）与 stdout 纯净性。
+
+## 评审标准
+
+- 写码或评审前读 `CODING_STANDARDS.md`：本仓库的缺陷类别规则，评审逐条对照；一次变更确立或废止某条规则时，同批更新它。
+- 评审（人工或 ce-code-review）前读 `REVIEW.md`：严重级别口径、不标事项与 finding 证据标准。
 
 ## Agent skills
 
