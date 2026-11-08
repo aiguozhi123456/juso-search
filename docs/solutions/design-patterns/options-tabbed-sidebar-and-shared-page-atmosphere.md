@@ -16,8 +16,8 @@ related_components:
   - entrypoints/options/styles.css
   - entrypoints/shared/page-bg.css
   - entrypoints/search/styles.css
-  - components/Wordmark.tsx
-  - components/icons.tsx
+  - components/shared/Wordmark.tsx
+  - components/shared/icons.tsx
   - tests/options-page.test.tsx
 tags:
   - options-ui
