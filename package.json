@@ -50,7 +50,7 @@
     "node-forge": "^1.4.2",
     "source-map-js": "^1.2.2",
     "zod": "^4.6.7",
-    "vite": "^8.3.5",
+    "vite": "^8.4.6",
     "brace-expansion@<2": "^1.1.21",
     "brace-expansion@>=2": "^5.0.12",
     "tmp": "^0.2.6",
